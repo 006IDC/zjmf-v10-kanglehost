@@ -9,7 +9,7 @@
 ## 安装与配置
 
 1. 备份站点和数据库。核对系统中没有同名模块、关联商品或旧表。曾安装过该模块的站点，请保留原版本并先确认数据迁移方案。
-2. 从发行页下载 kanglehost-1.0.0.zip，核对 SHA-256。解压至站点 public/plugins/ 目录，确认主文件位于 public/plugins/server/kanglehost/Kanglehost.php。不要把 GitHub 的源码归档当作安装包。
+2. 从发行页下载 kanglehost-1.0.0.zip，按[校验文件](SHA256SUMS.txt)核对 SHA-256。解压至站点 public/plugins/ 目录，确认主文件位于 public/plugins/server/kanglehost/Kanglehost.php。不要把 GitHub 的源码归档当作安装包。
 3. 在 V10 后台的接口管理中选择康乐虚拟主机，配置 EasyPanel 接口地址与安全码。建议使用 HTTPS。首次创建接口时模块会初始化数据表，若出现结构提示，请先检查数据库权限和表结构。
 4. 测试连接后，将测试商品关联到该接口，设置网页空间、数据库空间、流量、域名额度、带宽等套餐参数和价格。用测试客户下单，核对开通的空间、状态及到期日，再开放销售。
 

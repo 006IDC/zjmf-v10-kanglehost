@@ -4,7 +4,9 @@
 
 适用于智简魔方业务系统 V10 10.7.5 全新安装，需自备 Kangle 和 EasyPanel。已有 kanglehost 模块、接口或历史数据的站点请勿覆盖、降级或并装。
 
-[GitHub 安装包 1.0.0](https://github.com/006IDC/zjmf-v10-kanglehost/releases/download/v1.0.0/kanglehost-1.0.0.zip) · [提交问题](https://github.com/006IDC/zjmf-v10-kanglehost/issues/new) · [零零陆云计算](https://www.006idc.cn/)
+**[智简魔方应用市场（审核中，标识待核）](https://my.idcsmart.com/shop/shop_detail.html?id=2819)** · [GitHub 安装包 1.0.0](https://github.com/006IDC/zjmf-v10-kanglehost/releases/download/v1.0.0/kanglehost-1.0.0.zip) · [提交问题](https://github.com/006IDC/zjmf-v10-kanglehost/issues/new) · [零零陆云计算](https://www.006idc.cn/)
+
+> 请先使用上方 GitHub 安装包。市场详情中的模块标识尚待核实，请勿安装标识与 Kanglehost 不符的包。
 
 ## 安装与配置
 

@@ -1,0 +1,44 @@
+<style>
+  .kanglehost-mobile-list { margin: 14px 12px; color: #1f2329; }
+  .kanglehost-mobile-list__section + .kanglehost-mobile-list__section { margin-top: 18px; }
+  .kanglehost-mobile-list__title { margin: 0 0 10px; font-size: 16px; font-weight: 600; line-height: 24px; }
+  .kanglehost-mobile-list__empty { padding: 18px; border: 1px solid #e7e7e7; background: #fff; color: #86909c; font-size: 13px; }
+  .kanglehost-mobile-list__host, .kanglehost-mobile-list__plan { display: block; padding: 16px; border: 1px solid #e7e7e7; background: #fff; color: #1f2329; text-decoration: none; }
+  .kanglehost-mobile-list__host + .kanglehost-mobile-list__host, .kanglehost-mobile-list__plan + .kanglehost-mobile-list__plan { margin-top: 8px; }
+  .kanglehost-mobile-list__name { overflow: hidden; font-size: 15px; font-weight: 600; line-height: 22px; text-overflow: ellipsis; white-space: nowrap; }
+  .kanglehost-mobile-list__meta { margin-top: 6px; color: #86909c; font-size: 12px; line-height: 18px; }
+  .kanglehost-mobile-list__description { display: -webkit-box; margin-top: 8px; overflow: hidden; color: #86909c; font-size: 13px; line-height: 20px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .kanglehost-mobile-list__price { margin-top: 14px; color: #0052d9; font-size: 14px; font-weight: 600; }
+  .kanglehost-mobile-list__action { display: block; margin-top: 12px; padding: 8px; background: #0052d9; color: #fff; font-size: 13px; text-align: center; }
+</style>
+<div class="kanglehost-mobile-list">
+  <section class="kanglehost-mobile-list__section">
+    <h2 class="kanglehost-mobile-list__title">我的虚拟主机</h2>
+    {if empty($hosts)}
+    <div class="kanglehost-mobile-list__empty">暂无已购虚拟主机。</div>
+    {else/}
+      {foreach $hosts as $host}
+      <a class="kanglehost-mobile-list__host" href="/productdetail.htm?id={$host.id}">
+        <div class="kanglehost-mobile-list__name">{$host.name|default=''}</div>
+        <div class="kanglehost-mobile-list__meta">{$host.product_name|default=''} · {$host.status|default=''}</div>
+        <div class="kanglehost-mobile-list__meta">IP：{if !empty($host.dedicate_ip)}{$host.dedicate_ip}{else/}{$host.ip|default='—'}{/if}</div>
+      </a>
+      {/foreach}
+    {/if}
+  </section>
+  <section class="kanglehost-mobile-list__section">
+    <h2 class="kanglehost-mobile-list__title">可购买套餐</h2>
+    {if empty($products)}
+    <div class="kanglehost-mobile-list__empty">{if empty($has_linked_products)}该导航尚未关联商品。{else/}没有可购买的套餐。{/if}</div>
+    {else/}
+      {foreach $products as $product}
+      <a class="kanglehost-mobile-list__plan" href="/cart/goods.htm?id={$product.id}">
+        <div class="kanglehost-mobile-list__name">{$product.name}</div>
+        {if !empty($product.description)}<div class="kanglehost-mobile-list__description">{$product.description}</div>{/if}
+        <div class="kanglehost-mobile-list__price">{$product.price|default='0.00'} 元</div>
+        <div class="kanglehost-mobile-list__action">选择套餐</div>
+      </a>
+      {/foreach}
+    {/if}
+  </section>
+</div>

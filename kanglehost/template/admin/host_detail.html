@@ -1,0 +1,77 @@
+<style>
+.kanglehost-host-detail{box-sizing:border-box;width:100%;min-width:0;margin:24px 0 0;padding:24px;border:1px solid #e7e7e7;border-radius:6px;background:#fff;color:#333;font-size:14px;line-height:1.6;text-align:left}
+.kanglehost-host-detail *{box-sizing:border-box}
+.kanglehost-host-detail .kh-admin-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;margin-bottom:20px}
+.kanglehost-host-detail .kh-admin-title{margin:0;font-size:16px;font-weight:600;color:#222}
+.kanglehost-host-detail .kh-admin-login{display:block;margin:0}
+.kanglehost-host-detail .kh-admin-button{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:5px 16px;border:1px solid #0052d9;border-radius:3px;background:#0052d9;color:#fff;font:inherit;line-height:20px;white-space:nowrap;cursor:pointer}
+.kanglehost-host-detail .kh-admin-button:hover{background:#003cab;border-color:#003cab}
+.kanglehost-host-detail .kh-admin-button:focus-visible,.kanglehost-host-detail summary:focus-visible{outline:2px solid #0052d9;outline-offset:3px}
+.kanglehost-host-detail .kh-admin-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:0 24px;margin:0}
+.kanglehost-host-detail .kh-admin-row{display:grid;grid-template-columns:112px minmax(0,1fr);gap:12px;align-items:start;min-width:0;padding:12px 0;border-bottom:1px solid #f0f0f0}
+.kanglehost-host-detail .kh-admin-row dt{margin:0;color:#666;white-space:nowrap;font-weight:400}
+.kanglehost-host-detail .kh-admin-row dd{min-width:0;margin:0;overflow-wrap:anywhere;word-break:break-word}
+.kanglehost-host-detail .kh-admin-wide{grid-column:1/-1}
+.kanglehost-host-detail details{min-width:0;margin:0}
+.kanglehost-host-detail summary{display:list-item;width:fit-content;max-width:100%;color:#0052d9;cursor:pointer}
+.kanglehost-host-detail .kh-admin-specs{margin-top:18px;padding-top:18px;border-top:1px solid #f0f0f0}
+.kanglehost-host-detail .kh-admin-specs>summary{font-weight:500}
+.kanglehost-host-detail .kh-admin-spec-note{margin:14px 0;color:#888;font-size:12px}
+.kanglehost-host-detail .kh-admin-spec-group{margin:18px 0 0}
+.kanglehost-host-detail .kh-admin-spec-group h4{margin:0 0 8px;color:#333;font-size:13px;font-weight:600}
+.kanglehost-host-detail .kh-admin-spec-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:0 24px;margin:0;padding:8px 16px;background:#f7f8fa;border-radius:5px}
+.kanglehost-host-detail .kh-admin-spec-row{display:grid;grid-template-columns:112px minmax(0,1fr);gap:12px;min-width:0;padding:9px 0;font-size:13px;line-height:1.6}
+.kanglehost-host-detail .kh-admin-spec-row dt{margin:0;color:#777;white-space:nowrap;font-weight:400}
+.kanglehost-host-detail .kh-admin-spec-row dd{margin:0;min-width:0;overflow-wrap:anywhere;word-break:break-word}
+.kanglehost-host-detail .kh-admin-password{display:block;margin-top:8px;overflow-wrap:anywhere;word-break:break-all}
+.kanglehost-host-detail .kh-admin-empty{margin:0;color:#666}
+@media(max-width:1200px){.kanglehost-host-detail .kh-admin-fields{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.kanglehost-host-detail{padding:16px}.kanglehost-host-detail .kh-admin-row{grid-template-columns:100px minmax(0,1fr);gap:8px}}
+</style>
+<section class="kanglehost-host-detail" aria-label="Kangle 虚拟主机信息">
+  <div class="kh-admin-header">
+    <h3 class="kh-admin-title">Kangle 虚拟主机信息</h3>
+    {if !empty($link) && !empty($link.panel_url)}
+    <div class="kh-admin-login" data-panel-url="{$link.panel_url}">
+      <input type="hidden" name="username" value="{$login_username|default=''}">
+      <input type="hidden" name="passwd" value="{$link.password|default=''}">
+      <button type="button" class="kh-admin-button" onclick="var target='kh_admin_'+Date.now(),win=window.open('about:blank',target);if(!win){alert('请允许浏览器打开管理面板窗口');return}win.opener=null;var box=this.parentNode,form=document.createElement('form');form.method='post';form.action=box.getAttribute('data-panel-url');form.target=target;form.style.display='none';box.querySelectorAll('input').forEach(function(input){form.appendChild(input.cloneNode(true))});document.body.appendChild(form);try{form.submit()}finally{setTimeout(function(){form.remove()},1000)}">进入 Kangle 管理</button>
+    </div>
+    {/if}
+  </div>
+  {if empty($link) || empty($login_username)}
+  <p class="kh-admin-empty">暂未创建 Kangle EasyPanel 虚拟主机。</p>
+  {else/}
+  <dl class="kh-admin-fields">
+    <div class="kh-admin-row"><dt>账号</dt><dd>{$link.username|default='--'}</dd></div>
+    <div class="kh-admin-row"><dt>主机名</dt><dd>{$login_username|default='--'}</dd></div>
+    <div class="kh-admin-row"><dt>密码</dt><dd>{if !empty($link.password)}<details><summary>查看密码</summary><code class="kh-admin-password">{$link.password}</code></details>{else/}--{/if}</dd></div>
+    <div class="kh-admin-row"><dt>远程 ID</dt><dd>{$link.remote_id|default='--'}</dd></div>
+    <div class="kh-admin-row"><dt>实时状态</dt><dd>{$runtime_status_name}</dd></div>
+    <div class="kh-admin-row"><dt>实时空间</dt><dd>{$info.web_quota|default=0} MB</dd></div>
+    <div class="kh-admin-row"><dt>实时数据库</dt><dd>{$info.db_quota|default=0} MB</dd></div>
+    <div class="kh-admin-row"><dt>实时域名额度</dt><dd>{$info.domain|default=0}</dd></div>
+    <div class="kh-admin-row kh-admin-wide"><dt>最近同步</dt><dd>{if ($link['sync_status'] ?? '') == 'ok'}同步成功{elseif ($link['sync_status'] ?? '') == 'failed'/}同步失败{else/}{$link.sync_status|default='尚未同步'}{/if}{if !empty($link.last_sync_time)} · {:date('Y-m-d H:i:s', (int)$link['last_sync_time'])}{/if}</dd></div>
+    <div class="kh-admin-row kh-admin-wide"><dt>同步说明</dt><dd>{$link.sync_error|default='--'}</dd></div>
+
+  </dl>
+  <details class="kh-admin-specs">
+    <summary>查看套餐明细</summary>
+    {if !empty($admin_spec_groups)}
+    <p class="kh-admin-spec-note">已保存的套餐配置，当前费用以页面财务信息为准。</p>
+    {foreach $admin_spec_groups as $group}
+    <section class="kh-admin-spec-group">
+      <h4>{$group.title}</h4>
+      <dl class="kh-admin-spec-grid">
+        {foreach $group.rows as $row}
+        <div class="kh-admin-spec-row"><dt>{$row.label}</dt><dd>{$row.value}</dd></div>
+        {/foreach}
+      </dl>
+    </section>
+    {/foreach}
+    {else/}
+    <p class="kh-admin-spec-note">暂无可展示的套餐配置记录。</p>
+    {/if}
+  </details>
+  {/if}
+</section>

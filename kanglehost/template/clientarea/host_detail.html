@@ -1,0 +1,25 @@
+<div class="kanglehost-client-detail" data-v10-capability-schema="1" data-v10-default-capability="core.summary">
+  {if empty($link)}
+  <div>虚拟主机正在开通或尚未创建。</div>
+  {else/}
+  <table class="table">
+    <tbody>
+      <tr><th>主机账号</th><td>{$link.username|default=''}</td></tr>
+      <tr><th>主机密码</th><td>••••••</td></tr>
+      <tr><th>主机名</th><td>{$login_username|default=''}</td></tr>
+      <tr><th>用户管理入口</th><td>
+        {if !empty($panel_login_token)}
+          <button type="button" class="btn btn-info" data-v10-capability-action="panel_login" data-v10-capability-trigger="click">进入Kangle管理</button>
+        {/if}
+      </td></tr>
+      <tr><th>实时状态</th><td>{if !empty($has_realtime_info)}{if $info.status == 0}运行中{else/}暂停中{/if}{else/}{$link.status|default=''}{/if}</td></tr>
+      <tr><th>网页空间</th><td>{$info.web_quota|default=0} MB</td></tr>
+      <tr><th>数据库空间</th><td>{$info.db_quota|default=0} MB</td></tr>
+      <tr><th>月流量</th><td>{if ($config.traffic|default=0) == 0}不限{else/}{$config.traffic} GB{/if}</td></tr>
+      <tr><th>域名绑定数</th><td>{if ($info.domain|default=0) < 0}不限{else/}{$info.domain|default=0}{/if}</td></tr>
+      <tr><th>伪静态</th><td>{if !empty($config.rewrite)}开启{else/}关闭{/if}</td></tr>
+      <tr><th>SSL</th><td>{if !empty($config.ssl)}开启{else/}关闭{/if}</td></tr>
+    </tbody>
+  </table>
+  {/if}
+</div>

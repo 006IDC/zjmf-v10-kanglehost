@@ -1,0 +1,131 @@
+{
+  "module": "server",
+  "name": "kanglehost",
+  "version": "1.0.0",
+  "files": [
+    {
+      "path": "kanglehost/Kanglehost.php",
+      "sha256": "46d009e584fce73c84992b2b7552c3b8f6c473d76ae893819821400c5d54a552"
+    },
+    {
+      "path": "kanglehost/README.md",
+      "sha256": "8f75edf7aa9cde93b94a7519603b1a6103901b8eb55d5046b37294081bee5489"
+    },
+    {
+      "path": "kanglehost/controller/admin/ProductConfigController.php",
+      "sha256": "29d6a5f050539d8e3f3433544835146cc4705e2e2f59f2d8b51cac71f86af77f"
+    },
+    {
+      "path": "kanglehost/controller/home/PanelController.php",
+      "sha256": "2f7437a8255c8d86e7fe2a4456c2ebdfaa1695a57190ebf6372e5ce933f3e6a7"
+    },
+    {
+      "path": "kanglehost/hooks.php",
+      "sha256": "071d1f52e695b946bff418c152179c6db52aa9becb61376bc6745736079bcad3"
+    },
+    {
+      "path": "kanglehost/lib/AdminRequestGuard.php",
+      "sha256": "def9037c7ef5ffc0cca986b7b5537213f2ec6a2c68ec13a537501bd3da71ed3f"
+    },
+    {
+      "path": "kanglehost/lib/ClientRequestGuard.php",
+      "sha256": "62193d0d7af9eeeb2da10e98871b0726858cf17fbc3abd26c64abff841a3c99e"
+    },
+    {
+      "path": "kanglehost/lib/CopyRepair.php",
+      "sha256": "d20e0fa0b8eb4ee7fb785eeb42ef45e6f359343604fde89d4897eef0334c4ce5"
+    },
+    {
+      "path": "kanglehost/lib/CopyRepairUi.php",
+      "sha256": "61c4d89148bef1e942a54645b2214fada95798d2303e379c0e8af71a3ba4b32d"
+    },
+    {
+      "path": "kanglehost/lib/EasyPanelState.php",
+      "sha256": "40a3bd0a6fff17d9961c2221083e3c63ec551a6ff2b8969465b0641512f5621b"
+    },
+    {
+      "path": "kanglehost/lib/KanglehostApi.php",
+      "sha256": "8d4f5b1bd69bb52c72fe4d54c07f8b41f652016c82588a49b7707538562f598e"
+    },
+    {
+      "path": "kanglehost/lib/KanglehostOrderUi.php",
+      "sha256": "f70fe6f8f9597cd6b3f1336f3c9223d59b3b4330ce59759be71404e36ce56249"
+    },
+    {
+      "path": "kanglehost/lib/KanglehostSyncUi.php",
+      "sha256": "0d4ae0411449f5e06f7ec540d6bb8da9ec81de1c2f36f25ae28918dc117e868f"
+    },
+    {
+      "path": "kanglehost/lib/KanglehostUi.php",
+      "sha256": "6fd2abab57a21add66b0adb98881cff6745d175d69163d7b948b0c5c053490f1"
+    },
+    {
+      "path": "kanglehost/lib/LastServerGuard.php",
+      "sha256": "fdd02f37b3593634513a48ed4e593cbfa32e3a65552898b4c089563fbe4eb005"
+    },
+    {
+      "path": "kanglehost/lib/ModuleSchema.php",
+      "sha256": "8fc9403dbe423d9f5408b28c22ac0ee6470d1d4c5418c36d98c353dd6103d07b"
+    },
+    {
+      "path": "kanglehost/lib/ProvisioningTerms.php",
+      "sha256": "5375e107a1fc18f26af15504cad3e301809db88935e8250c799f120f99bcd3bc"
+    },
+    {
+      "path": "kanglehost/lib/PurchaseConfig.php",
+      "sha256": "8e30540e7c71e31240ff483db0201364fd45d62a925928467acd19ada5684933"
+    },
+    {
+      "path": "kanglehost/lib/SchemaException.php",
+      "sha256": "d871003e8a9bdfd424c4b447851101325996b3b163052f5bf3511e964c7321ce"
+    },
+    {
+      "path": "kanglehost/lib/SchemaUi.php",
+      "sha256": "add587de6c8cc251b8b62a231ee8dd9af0d051e922e4cb3e11c0570b722f2fb6"
+    },
+    {
+      "path": "kanglehost/route.php",
+      "sha256": "a329826ac61f4a91b0d4618d7deae974c9f9230711d6b08260661e319610e5e9"
+    },
+    {
+      "path": "kanglehost/template/admin/host_detail.html",
+      "sha256": "605bdffd58c3dde7c1f41be9be13d966faed4086e653db0ca88e0a2b5be7a26d"
+    },
+    {
+      "path": "kanglehost/template/clientarea/host_detail.html",
+      "sha256": "95fcf95b9d31c1d7e4c7252d6b7b21a6e54f5e7d6546b7578f103b49868f1a9c"
+    },
+    {
+      "path": "kanglehost/template/clientarea/mobile/default/product_list.html",
+      "sha256": "4333241f1664795f459c6d20fc5c4c9a6e3d7cadfd509e7ba5e758670a41d2c2"
+    },
+    {
+      "path": "kanglehost/template/clientarea/pc/default/api/host.js",
+      "sha256": "af8d9bc08f4f8c295e3086013bcd5cf341cb7c965c0fdad363977bc9a6b8d0af"
+    },
+    {
+      "path": "kanglehost/template/clientarea/pc/default/api/host.v1_0_0.js",
+      "sha256": "af8d9bc08f4f8c295e3086013bcd5cf341cb7c965c0fdad363977bc9a6b8d0af"
+    },
+    {
+      "path": "kanglehost/template/clientarea/pc/default/css/common_product_list.css",
+      "sha256": "450d803b299aee103b0ded507066e7d259858e2ed197d18fcf076284f710d0f0"
+    },
+    {
+      "path": "kanglehost/template/clientarea/pc/default/js/host_list.js",
+      "sha256": "fecf4f9710c344cec71b2e3d9262b000c2ecfa2d8e2f7fd4f5831c87c0dd6541"
+    },
+    {
+      "path": "kanglehost/template/clientarea/pc/default/js/host_list.v1_0_0.js",
+      "sha256": "aa898d8e83955257a4bad3a7e49a13c1dde5e0d4e3643fbf2e3c0b1895b83ae8"
+    },
+    {
+      "path": "kanglehost/template/clientarea/pc/default/lang/index.js",
+      "sha256": "1545c0a183d936d82ef576054a9f6522ef4c7764f957dfdd48145d0e076e3de8"
+    },
+    {
+      "path": "kanglehost/template/clientarea/pc/default/product_list.html",
+      "sha256": "75d831b927f4caab4524a428fa1081a461ef310819b4df10d94958c9fb161121"
+    }
+  ]
+}

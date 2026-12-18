@@ -35,7 +35,7 @@
     <div class="kh-admin-login" data-panel-url="{$link.panel_url}">
       <input type="hidden" name="username" value="{$login_username|default=''}">
       <input type="hidden" name="passwd" value="{$link.password|default=''}">
-      <button type="button" class="kh-admin-button" onclick="var target='kh_admin_'+Date.now(),win=window.open('about:blank',target);if(!win){alert('请允许浏览器打开管理面板窗口');return}win.opener=null;var box=this.parentNode,form=document.createElement('form');form.method='post';form.action=box.getAttribute('data-panel-url');form.target=target;form.style.display='none';box.querySelectorAll('input').forEach(function(input){form.appendChild(input.cloneNode(true))});document.body.appendChild(form);try{form.submit()}finally{setTimeout(function(){form.remove()},1000)}">进入 Kangle 管理</button>
+      <button type="button" class="kh-admin-button" onclick="var url=this.parentNode.getAttribute('data-panel-url');if(!/^https:\/\//i.test(url||'')){alert('请配置 HTTPS 面板地址');return}var target='kh_admin_'+Date.now(),win=window.open('about:blank',target);if(!win){alert('请允许浏览器打开管理面板窗口');return}win.opener=null;var box=this.parentNode,form=document.createElement('form');form.method='post';form.action=url;form.target=target;form.style.display='none';box.querySelectorAll('input').forEach(function(input){form.appendChild(input.cloneNode(true))});document.body.appendChild(form);try{form.submit()}finally{setTimeout(function(){form.remove()},1000)}">进入 Kangle 管理</button>
     </div>
     {/if}
   </div>

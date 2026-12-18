@@ -30,13 +30,14 @@ for asset in re.findall(r'/plugins/server/([^"?]+)', template):
     if asset not in files:
         raise ValueError('Missing asset '+asset)
 subprocess.run(['php', str(root / 'tests/fresh.php')], check=True)
+subprocess.run(['php', str(root / 'tests/https.php')], check=True)
 if len(sys.argv) == 2:
     output = Path(sys.argv[1])
     output.mkdir(parents=True, exist_ok=True)
     for name, prefix in [('kanglehost-1.0.0.zip', 'server/'), ('kanglehost.zip', '')]:
         with zipfile.ZipFile(output / name, 'x') as archive:
             for key, value in files.items():
-                entry = zipfile.ZipInfo(prefix + key, (2026, 12, 16, 0, 0, 0))
+                entry = zipfile.ZipInfo(prefix + key, (2026, 12, 19, 0, 0, 0))
                 entry.external_attr = 0o100644 << 16
                 archive.writestr(entry, value)
         print(hashlib.sha256((output / name).read_bytes()).hexdigest(), name)

@@ -95,7 +95,7 @@ class KanglehostApi
     {
         $base = $this->baseUrl();
         if (!$this->validBaseUrl($base)) {
-            return ['status' => 400, 'msg' => '接口地址无效，请使用不含用户信息、查询参数和片段的 HTTP(S) 面板地址'];
+            return ['status' => 400, 'msg' => '接口地址无效，请使用不含用户信息、查询参数和片段的 HTTPS 面板地址'];
         }
         $securityCode = $this->securityCode();
         if ($securityCode === '') {
@@ -115,11 +115,11 @@ class KanglehostApi
         // passwords and signatures out of proxy/access logs by default.
         $content='';$tooLarge=false;
         $ch = curl_init($endpoint);
-        curl_setopt_array($ch, [
+        if (!$ch || !curl_setopt_array($ch, [
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => http_build_query($query, '', '&', PHP_QUERY_RFC3986),
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
             CURLOPT_WRITEFUNCTION => function($ch,$chunk) use (&$content,&$tooLarge) {
                 if (strlen($content)+strlen($chunk)>262144) { $tooLarge=true;return 0; }
                 $content.=$chunk;return strlen($chunk);
@@ -130,7 +130,10 @@ class KanglehostApi
             CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_SSL_VERIFYHOST => 2,
             CURLOPT_HTTPHEADER => ['Content-Type: application/x-www-form-urlencoded'],
-        ]);
+        ])) {
+            if ($ch && PHP_VERSION_ID < 80000) curl_close($ch);
+            return ['status'=>400, 'msg'=>'无法初始化安全连接，请检查 cURL 配置'];
+        }
         curl_exec($ch);
         $errno = curl_errno($ch);
         $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -192,8 +195,21 @@ class KanglehostApi
 
     public static function validBaseUrl($url)
     {
-        $parts=parse_url($url);
-        return is_array($parts) && in_array(strtolower($parts['scheme'] ?? ''),['http','https'],true) && !empty($parts['host']) && !isset($parts['user']) && !isset($parts['pass']) && !isset($parts['query']) && !isset($parts['fragment']) && !preg_match('/[\x00-\x20\x7f]/',$url);
+        if (!is_string($url) || stripos($url, 'https://') !== 0 ||
+            preg_match('/[\x00-\x20\x7f<>"\'\\\\]/', $url)) return false;
+        $parts = parse_url($url);
+        return is_array($parts) && !empty($parts['host'])
+            && !isset($parts['user']) && !isset($parts['pass'])
+            && !isset($parts['query']) && !isset($parts['fragment'])
+            && (!isset($parts['port']) || $parts['port'] > 0)
+            && filter_var($url, FILTER_VALIDATE_URL) !== false;
+    }
+
+    public function panelBaseUrl()
+    {
+        $url = $this->baseUrl();
+        if (!self::validBaseUrl($url)) return '';
+        return preg_replace('#/api/index\.php$#i', '', $url);
     }
 
     protected function securityCode()
@@ -208,17 +224,19 @@ class KanglehostApi
     protected function baseUrl()
     {
         $url = trim((string)($this->server['url'] ?? ''));
-        if ($url !== '') {
-            return rtrim(strpos($url, '://') === false ? 'https://' . $url : $url, '/');
+        $fallback = $url === '';
+        if ($fallback) {
+            $url = trim((string)(($this->server['hostname'] ?? '') ?: ($this->server['ip_address'] ?? '')));
         }
-        $host = trim((string)(($this->server['hostname'] ?? '') ?: ($this->server['ip_address'] ?? '')));
-        if ($host === '') {
-            return '';
+        if ($url === '') return '';
+        if (strpos($url, '://') === false) $url = 'https://' . $url;
+        if (!self::validBaseUrl($url)) return '';
+        $url = rtrim($url, '/');
+        if ($fallback && !empty($this->server['port']) && parse_url($url, PHP_URL_PORT) === null) {
+            $port = (string)$this->server['port'];
+            if (!preg_match('/^[1-9][0-9]{0,4}$/D', $port) || (int)$port > 65535) return '';
+            $url = preg_replace('#^(https://[^/]+)#i', '$1:' . $port, $url);
         }
-        $base = strpos($host, '://') === false ? 'https://' . $host : $host;
-        if (!empty($this->server['port']) && empty(parse_url($base, PHP_URL_PORT))) {
-            $base .= ':' . $this->server['port'];
-        }
-        return rtrim($base, '/');
+        return $url;
     }
 }

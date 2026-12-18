@@ -226,7 +226,7 @@ class Kanglehost
         $purchased = ProvisioningTerms::purchaseSnapshot($storedLink);
         if ($purchased === null) return ['status'=>400,'msg'=>'缺少有效的原订单购买快照，请核对原订单'];
         $config = $this->normalizeProductConfig($purchased);
-        if ($endpoint === '') return ['status'=>400,'msg'=>'宿主机接口地址无效，无法开通'];
+        if ($endpoint === '') return ['status'=>400,'msg'=>'请配置有效的 HTTPS 宿主机接口地址后再开通'];
         $name = $retry ? ($link['remote_name'] ?: $link['username']) : $this->newAccountName($hostId);
         if (!$this->validAccountName($name)) return ['status'=>400,'msg'=>'原开通失败记录的账号格式不符合 EasyPanel 2–16 位限制；请管理员先核对宿主机并修复失败关联，未重建账号'];
         // A fresh account must not overwrite an existing virtual host.
@@ -539,6 +539,9 @@ class Kanglehost
     public function adminArea($params)
     {
         $vars = $this->areaVars($params, true);
+        if (!empty($vars['link']['panel_url'])) {
+            $vars['link']['panel_url'] = $this->checkedPanelUrl($params['server'] ?? [], $vars['link']);
+        }
         $vars['admin_spec_groups'] = $this->adminSpecGroups($vars['link']['config_options'] ?? '');
         $vars['runtime_status_name'] = !empty($vars['provision_pending']) ? '开通待核实'
             : ($vars['has_realtime_info'] ? EasyPanelState::label((int)$vars['info']['status'])['name'] : ($vars['link']['status'] ?? '--'));
@@ -1343,7 +1346,7 @@ function credentials(password){
 }
 function panelLogin(){
     var target='kangle-panel-'+model.id,win=window.open('',target);
-    return credentials().then(function(data){if(!/^https?:\/\//i.test(data.url||''))throw Error('面板地址无效');var f=document.createElement('form');f.method='post';f.target=target;f.action=data.url;f.style.display='none';[['username',data.username],['passwd',data.password]].forEach(function(pair){var i=document.createElement('input');i.type='hidden';i.name=pair[0];i.value=pair[1];f.appendChild(i)});document.body.appendChild(f);f.submit();f.remove();data.password=''}).catch(function(e){if(win)win.close();throw e});
+    return credentials().then(function(data){if(!/^https:\/\//i.test(data.url||''))throw Error('面板地址无效');var f=document.createElement('form');f.method='post';f.target=target;f.action=data.url;f.style.display='none';[['username',data.username],['passwd',data.password]].forEach(function(pair){var i=document.createElement('input');i.type='hidden';i.name=pair[0];i.value=pair[1];f.appendChild(i)});document.body.appendChild(f);f.submit();f.remove();data.password=''}).catch(function(e){if(win)win.close();throw e});
 }
 var button=document.getElementById('kangle-panel-login-'+model.id);
 if(button&&!button.dataset.v10PanelLoginBound){button.dataset.v10PanelLoginBound='true';button.addEventListener('click',function(){if(button.disabled)return;button.disabled=true;panelLogin().catch(function(e){alert(e&&e.message||'面板登录失败')}).finally(function(){button.disabled=false})})}
@@ -1353,16 +1356,21 @@ JS
         . '})('.$model.');</script>';
     }
 
+    // Stored links and outstanding tokens must still match the configured HTTPS panel.
+    private function checkedPanelUrl($server, $link)
+    {
+        $expected = $this->panelUrl($server, []);
+        $saved = trim((string)($link['panel_url'] ?? ''));
+        return $saved === '' || $saved === $expected ? $expected : '';
+    }
+
     protected function issuePanelLoginToken(array $vars, array $link)
     {
         $hostId = (int)($vars['host']['id'] ?? 0);
         $clientId = (int)($vars['host']['client_id'] ?? 0);
-        $panelUrl = trim((string)($link['panel_url'] ?? ''));
+        $panelUrl = $this->checkedPanelUrl($vars['server'] ?? [], $link);
         $username = trim((string)($vars['login_username'] ?? ($link['remote_name'] ?? $link['username'] ?? '')));
-        if ($panelUrl === '') {
-            $panelUrl = trim((string)$this->panelUrl($vars['server'] ?? [], [], $username));
-        }
-        if ($hostId <= 0 || $clientId <= 0 || !KanglehostApi::validBaseUrl(explode('?', $panelUrl,2)[0]) || (parse_url($panelUrl,PHP_URL_QUERY) !== 'c=session&a=login' || parse_url($panelUrl,PHP_URL_FRAGMENT) !== null) || $username === '' || empty($link['password'])) {
+        if ($hostId <= 0 || $clientId <= 0 || $panelUrl === '' || $username === '' || empty($link['password'])) {
             return '';
         }
         try {
@@ -1397,13 +1405,14 @@ JS
         $params=$host->getModuleParams();
         $link = $this->hostLink($hostId, $params['server'] ?? []);
         if (($link['remote_name'] ?? $link['username'] ?? '') !== ($context['username'] ?? '')) return ['status'=>400,'msg'=>'实例关联已变更，请刷新页面'];
-        $currentPanelUrl = trim((string)($link['panel_url'] ?? ''));
-        if ($currentPanelUrl === '') $currentPanelUrl = trim((string)$this->panelUrl($params['server'] ?? [], [], $context['username'] ?? ''));
-        if ($currentPanelUrl !== trim((string)($context['panel_url'] ?? ''))) return ['status'=>400,'msg'=>'面板地址已变更，请刷新页面'];
+        $currentPanelUrl = $this->checkedPanelUrl($params['server'] ?? [], $link);
+        if ($currentPanelUrl === '' || $currentPanelUrl !== ($context['panel_url'] ?? '')) {
+            return ['status'=>400,'msg'=>'请核对 HTTPS 面板地址并刷新页面'];
+        }
         $password = trim((string)($link['password'] ?? ''));
-        $panelUrl = trim((string)($context['panel_url'] ?? ''));
+        $panelUrl = $currentPanelUrl;
         $username = trim((string)($context['username'] ?? ''));
-        if ($password === '' || $username === '' || !KanglehostApi::validBaseUrl(explode('?', $panelUrl,2)[0]) || (parse_url($panelUrl,PHP_URL_QUERY) !== 'c=session&a=login' || parse_url($panelUrl,PHP_URL_FRAGMENT) !== null)) {
+        if ($password === '' || $username === '') {
             return ['status' => 400, 'msg' => '当前面板登录信息不可用'];
         }
         return [
@@ -1571,28 +1580,13 @@ JS
 
     protected function serverHost($server)
     {
-        $url = trim((string)($server['url'] ?? ''));
-        if ($url !== '') {
-            if (strpos($url, 'http://') === 0 || strpos($url, 'https://') === 0) {
-                return parse_url($url, PHP_URL_HOST) ?: $url;
-            }
-            $parts = explode(':', $url);
-            return $parts[0] ?? $url;
-        }
-        return ($server['hostname'] ?? '') ?: ($server['ip_address'] ?? '');
+        return parse_url($this->serverBaseUrl($server), PHP_URL_HOST) ?: '';
     }
 
     protected function serverPort($server)
     {
-        $url = trim((string)($server['url'] ?? ''));
-        if ($url !== '' && (strpos($url, 'http://') === 0 || strpos($url, 'https://') === 0)) {
-            return parse_url($url, PHP_URL_PORT) ?: '';
-        }
-        if ($url !== '' && strpos($url, ':') !== false) {
-            $parts = explode(':', $url);
-            return end($parts);
-        }
-        return ($server['port'] ?? '') ?: '3312';
+        $base = $this->serverBaseUrl($server);
+        return $base === '' ? '' : (parse_url($base, PHP_URL_PORT) ?: '443');
     }
 
     protected function panelUrl($server, $data, $remoteName = '')
@@ -1606,22 +1600,7 @@ JS
 
     protected function serverBaseUrl($server)
     {
-        $url = trim((string)($server['url'] ?? ''));
-        if ($url !== '') {
-            if (strpos($url, 'http://') !== 0 && strpos($url, 'https://') !== 0) {
-                $url = 'https://' . $url;
-            }
-            if (!KanglehostApi::validBaseUrl($url)) return '';
-            return preg_replace('#/api/index\\.php/?$#i', '', rtrim($url, '/'));
-        }
-        $scheme = 'https';
-        $host = trim((string)(($server['hostname'] ?? '') ?: ($server['ip_address'] ?? '')));
-        if ($host === '') {
-            return '';
-        }
-        $port = (int)($server['port'] ?? 0);
-        $base=$scheme . '://' . $host . ($port > 0 ? ':' . $port : '');
-        return KanglehostApi::validBaseUrl($base)?$base:'';
+        return (new KanglehostApi($server))->panelBaseUrl();
     }
 
     protected function extractRemoteName($data)

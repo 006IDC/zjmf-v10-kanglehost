@@ -28,7 +28,7 @@ namespace {
     function check($ok,$case) { if (!$ok) throw new RuntimeException($case); }
     class ModuleTest extends \server\kanglehost\Kanglehost {
         public $link;
-        protected function hostLink($id,$server=[]) { return $this->link; }
+        protected function hostLink($id,$server=[],$withPassword=true) { return $this->link; }
         protected function areaVars($params,$isAdmin) {
             return ['link'=>$this->link,'info'=>[],'has_realtime_info'=>false];
         }
@@ -37,6 +37,8 @@ namespace {
         }
     }
     $m=new ModuleTest();
+    $m->link=['password'=>'fixture','raw_response'=>'fixture','username'=>'demo'];
+    check(strpos(json_encode($m->adminArea([])), 'fixture')===false, 'admin template has no credentials');
     $good=['url'=>'https://panel.example.test:8443/api/index.php'];
     $login='https://panel.example.test:8443/vhost/index.php?c=session&a=login';
     $link=['panel_url'=>$login,'remote_name'=>'demo','password'=>'fixture'];

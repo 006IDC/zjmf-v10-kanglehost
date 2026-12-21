@@ -5,11 +5,15 @@
   "files": [
     {
       "path": "kanglehost/Kanglehost.php",
-      "sha256": "c8b5576789f0a34cc2f418e4347d2750943e496ca98f8ae01f5838d92f641b18"
+      "sha256": "0f1e099c5d0ab973d1a3f64f5d43dcaaa034d031206b034a9b7a1d63ba86c9df"
     },
     {
       "path": "kanglehost/README.md",
-      "sha256": "977fd6d70fd53e550d001cb96ad13d611b61f374b94906e0480607dab2047c90"
+      "sha256": "f7daa6b1dc09900ef73ff99dd42ac5e8d2e9e661f428ee2215ae06d103921825"
+    },
+    {
+      "path": "kanglehost/controller/admin/HostController.php",
+      "sha256": "45d97492e840d44ed7701ab1644debb452eebdbea886af2f491f43746e63b7cd"
     },
     {
       "path": "kanglehost/controller/admin/ProductConfigController.php",
@@ -25,7 +29,7 @@
     },
     {
       "path": "kanglehost/lib/AdminRequestGuard.php",
-      "sha256": "def9037c7ef5ffc0cca986b7b5537213f2ec6a2c68ec13a537501bd3da71ed3f"
+      "sha256": "bd5393d1592070630108cebef54179789e5f8ece09767ee46043223c28a3909c"
     },
     {
       "path": "kanglehost/lib/ClientRequestGuard.php",
@@ -85,11 +89,11 @@
     },
     {
       "path": "kanglehost/route.php",
-      "sha256": "a329826ac61f4a91b0d4618d7deae974c9f9230711d6b08260661e319610e5e9"
+      "sha256": "67821f0393e3bf0273fa7df82e9b52b9eaa85b317ff374281cff5108cd082df3"
     },
     {
       "path": "kanglehost/template/admin/host_detail.html",
-      "sha256": "f32086d1c960072f31253855b6e43379742e8fb797b0b49c9244f98346bf6841"
+      "sha256": "5f73266fd71bd83f6655d97f1787f279d64289e9371b7b7bb40bc4332b7d893e"
     },
     {
       "path": "kanglehost/template/clientarea/host_detail.html",

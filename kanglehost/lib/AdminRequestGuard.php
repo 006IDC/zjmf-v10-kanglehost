@@ -6,6 +6,21 @@ use app\admin\model\AuthRuleModel;
 /** Use the native product-module permission, including immediate role revocation. */
 class AdminRequestGuard
 {
+    public static function canAccessHost(): bool
+    {
+        try {
+            $id = (int)get_admin_id();
+            if ($id === 1) return true;
+            if ($id <= 0) return false;
+            $rules = (new AuthRuleModel())->getAdminAuthRule($id);
+            return in_array('app\admin\controller\HostController::index', $rules, true)
+                && in_array('app\admin\controller\HostController::adminArea', $rules, true)
+                && in_array('app\admin\controller\ProductController::moduleServerConfigOption', $rules, true);
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
     public static function authorizeVisibility(): void
     {
         $id = (int)get_admin_id();

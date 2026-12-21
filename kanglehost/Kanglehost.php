@@ -539,13 +539,46 @@ class Kanglehost
     public function adminArea($params)
     {
         $vars = $this->areaVars($params, true);
-        if (!empty($vars['link']['panel_url'])) {
-            $vars['link']['panel_url'] = $this->checkedPanelUrl($params['server'] ?? [], $vars['link']);
+        $link = $vars['link'] ?? [];
+        $status = !empty($vars['provision_pending']) ? '开通待核实'
+            : ($vars['has_realtime_info'] ? EasyPanelState::label((int)$vars['info']['status'])['name'] : ($link['status'] ?? '--'));
+        // Only pass fields actually rendered. Never assign the server, panel response or credentials.
+        $fields = ['username','remote_id','sync_status','last_sync_time'];
+        $public = array_intersect_key($link, array_flip($fields));
+        $public['panel_url'] = !empty($link['panel_url']) ? $this->checkedPanelUrl($params['server'] ?? [], $link) : '';
+        if (!$link) $public = [];
+        return ['template'=>'template/admin/host_detail.html', 'vars'=>[
+            'host_id'=>(int)($params['host']['id'] ?? 0),
+            'login_username'=>$vars['login_username'] ?? '',
+            'link'=>$public,
+            'info'=>array_intersect_key($vars['info'], array_flip(['web_quota','db_quota','domain'])),
+            'admin_spec_groups'=>$this->adminSpecGroups($link['config_options'] ?? ''),
+            'runtime_status_name'=>$status,
+            'can_access'=>!empty($public['panel_url']) && empty($vars['provision_pending']) && ($link['status'] ?? '') === 'active'
+                && ($params['host']['status'] ?? '') === 'Active' && lib\AdminRequestGuard::canAccessHost(),
+        ]];
+    }
+
+    public function adminPanelCredentials($hostId)
+    {
+        if (!lib\AdminRequestGuard::canAccessHost()) return [];
+        $host = \app\common\model\HostModel::find($hostId);
+        if (!$host || $host['is_delete'] || $host['is_sub'] || $host['status'] !== 'Active'
+            || (int)$host['client_id'] <= 0 || $host->getModule() !== 'kanglehost') return [];
+        $limits = hook('plugin_check_client_limit', ['client_id'=>(int)$host['client_id']]);
+        if (!is_array($limits)) return [];
+        foreach ($limits as $limit) {
+            if (!is_array($limit) || (int)($limit['status'] ?? 0) !== 200) return [];
         }
-        $vars['admin_spec_groups'] = $this->adminSpecGroups($vars['link']['config_options'] ?? '');
-        $vars['runtime_status_name'] = !empty($vars['provision_pending']) ? '开通待核实'
-            : ($vars['has_realtime_info'] ? EasyPanelState::label((int)$vars['info']['status'])['name'] : ($vars['link']['status'] ?? '--'));
-        return ['template' => 'template/admin/host_detail.html', 'vars' => $vars];
+        $server = $host->getModuleParams()['server'] ?? [];
+        if (empty($server['id']) || (int)$server['id'] !== (int)$host['server_id']) return [];
+        $link = $this->hostLink($hostId, $server);
+        if (($link['status'] ?? '') !== 'active' || empty($link['password']) || (int)($link['server_id'] ?? 0) !== (int)$server['id']
+            || $this->isProvisionPending($link, json_decode($link['raw_response'] ?? '', true))) return [];
+        $url = $this->checkedPanelUrl($server, $link);
+        $name = trim((string)(!empty($link['remote_name']) ? $link['remote_name'] : ($link['username'] ?? '')));
+        if ($url === '' || $name === '') return [];
+        return ['username'=>$name, 'url'=>$url, 'password'=>$link['password']];
     }
 
     protected function adminSpecGroups($snapshot)
@@ -1097,22 +1130,27 @@ class Kanglehost
         return '<script>(function(){var page=' . $pageJson . ';try{var data=JSON.parse(localStorage.getItem("common_set_before")||"{}");document.title=data.website_name?data.website_name+" - "+page:page;}catch(e){document.title=page;}})();</script>';
     }
 
-    protected function hostLink($hostId, $server = [])
+    protected function hostLink($hostId, $server = [], $withPassword = true)
     {
         $row = $this->tableExists(self::HOST_TABLE) ? (Db::name(self::HOST_TABLE)->where('host_id',(int)$hostId)->find() ?: []) : [];
         // A confirmed termination belongs to this module and must suppress stale legacy credentials.
         if (($row['status'] ?? '') === 'deleted') return [];
         if (!empty($row['remote_name']) || !empty($row['username'])) {
             if (!empty($server['id']) && !empty($row['server_id']) && (int)$row['server_id'] !== (int)$server['id']) return [];
+            if (!$withPassword) {
+                unset($row['password']);
+                return $row;
+            }
             try { $row['password'] = !empty($row['password']) ? aes_password_decode($row['password']) : ''; }
             catch (\Throwable $e) { $row['password'] = ''; }
             return $row;
         }
-        $legacy = $this->legacyHostLink($hostId,$server);
+        if (!$withPassword) unset($row['password']);
+        $legacy = $this->legacyHostLink($hostId,$server,$withPassword);
         return $legacy ?: $row;
     }
 
-    protected function legacyHostLink($hostId, $server = [])
+    protected function legacyHostLink($hostId, $server = [], $withPassword = true)
     {
         if (empty($server['id']) || ($server['module'] ?? '') !== 'kanglehost' || !$this->tableExists(self::LEGACY_HOST_TABLE)) {
             return [];
@@ -1125,7 +1163,7 @@ class Kanglehost
         }
 
         try {
-            $password = !empty($legacy['password']) ? password_decrypt($legacy['password']) : '';
+            $password = $withPassword && !empty($legacy['password']) ? password_decrypt($legacy['password']) : '';
         } catch (\Throwable $e) {
             $password = '';
         }
@@ -1444,7 +1482,7 @@ JS
 
     protected function areaVars($params, $isAdmin)
     {
-        $link = $this->hostLink((int)$params['host']['id'], $params['server'] ?? []);
+        $link = $this->hostLink((int)$params['host']['id'], $params['server'] ?? [], !$isAdmin);
         $config = $this->productConfig((int)$params['product']['id']);
         $cached = json_decode((string)($link['raw_response'] ?? ''),true);
         $sharedWebIp = (string)($config['web_ip'] ?? '');

@@ -31,6 +31,7 @@ for asset in re.findall(r'/plugins/server/([^"?]+)', template):
         raise ValueError('Missing asset '+asset)
 subprocess.run(['php', str(root / 'tests/fresh.php')], check=True)
 subprocess.run(['php', str(root / 'tests/https.php')], check=True)
+subprocess.run(['php', str(root / 'tests/admin_access.php')], check=True)
 if len(sys.argv) == 2:
     output = Path(sys.argv[1])
     output.mkdir(parents=True, exist_ok=True)

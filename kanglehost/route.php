@@ -8,6 +8,8 @@ Route::group('console/v1/kanglehost', function () {
     Route::post(':id/reset_password', '\\server\\kanglehost\\controller\\home\\PanelController@resetPasswordAction')->middleware(\app\http\middleware\CheckClientOperatePassword::class);
 })->middleware(\app\http\middleware\CheckHome::class)->middleware(\server\kanglehost\lib\ClientRequestGuard::class)->middleware(\app\http\middleware\ParamFilter::class);
 Route::group(DIR_ADMIN.'/v1/kanglehost', function () {
+    Route::post('host/:id/credentials', '\\server\\kanglehost\\controller\\admin\\HostController@credentials')
+        ->middleware(\app\http\middleware\CheckAdminOperatePassword::class, 'host_operate');
     Route::get('product/:product_id/schema', '\\server\\kanglehost\\controller\\admin\\ProductConfigController@schemaStatus');
     Route::post('product/:product_id/upgrade', '\\server\\kanglehost\\controller\\admin\\ProductConfigController@upgrade');
     Route::get('product/:product_id/sync_report', '\\server\\kanglehost\\controller\\admin\\ProductConfigController@syncReport');

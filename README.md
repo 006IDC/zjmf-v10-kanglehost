@@ -4,11 +4,11 @@
 
 适用于智简魔方业务系统 V10 10.7.5 全新安装，需自备 Kangle 和已配置有效 HTTPS 证书的 EasyPanel。已有 kanglehost 模块、接口或历史数据的站点请勿覆盖、降级或并装。
 
-**[智简魔方应用市场（审核通过后可用，标识待核）](https://my.idcsmart.com/shop/shop_detail.html?id=2819)** · [GitHub 安装包 1.0.0](https://github.com/006IDC/zjmf-v10-kanglehost/releases/download/v1.0.0-r2/kanglehost-1.0.0.zip) · [提交问题](https://github.com/006IDC/zjmf-v10-kanglehost/issues/new) · [零零陆云计算](https://www.006idc.cn/)
+**[智简魔方应用市场（审核通过后可用）](https://my.idcsmart.com/shop/shop_detail.html?id=2832)** · [提交问题](https://github.com/006IDC/zjmf-v10-kanglehost/issues/new) · [零零陆云计算](https://www.006idc.cn/)
 
-> 请先使用上方 GitHub 安装包。市场详情中的模块标识尚待核实，请勿安装标识与 Kanglehost 不符的包。
+安全修订 1.0.0-r3 保留模块版本 1.0.0。后台详情不再预载主机密码。查看密码或进入面板需具备产品详情、产品模块页及商品接口配置权限，限管理范围内的正常主机。站点启用产品操作密码时按提示验证。关闭查看提示后页面不保留主机密码。
 
-本次安全修订为 1.0.0-r2，模块版本仍为 1.0.0。请停用旧的 HTTP 面板地址，改用 HTTPS 后测试连接。若曾通过 HTTP 传输密码，请在确认连接安全后更换相关密码。
+请停用旧的 HTTP 面板地址，改用 HTTPS 后测试连接。若曾通过 HTTP 传输密码，请在确认连接安全后更换相关密码。
 
 ## 安装与配置
 

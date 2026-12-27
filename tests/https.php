@@ -5,8 +5,13 @@ namespace server\kanglehost\lib {
 }
 namespace think\facade {
     class Cache {
-        public static $value;
-        public static function set($key,$value,$ttl) { self::$value=$value; }
+        public static $value, $mode = 'ok';
+        public static function set($key,$value,$ttl) {
+            if (self::$mode === 'throw') throw new \RuntimeException('storage unavailable');
+            if (self::$mode === 'fail') return false;
+            self::$value = $value;
+            return true;
+        }
         public static function get($key) { return self::$value; }
     }
 }
@@ -76,5 +81,13 @@ namespace {
             check($m->issue($server)==='' && $m->adminArea(['server'=>$server])['vars']['link']['panel_url']==='', 'stale link');
         }
     }
+    $m->link = $link;
+    foreach (['fail', 'throw'] as $mode) {
+        Cache::$mode = $mode;
+        check($m->issue($good) === '', 'no login token when cache cannot write');
+    }
+    Cache::$mode = 'ok';
+    check(strlen($m->issue($good)) === 64, 'login recovers after cache is available');
+    echo "PASS cache failure and recovery\n";
     echo "PASS HTTPS API, user and admin login, old links and tokens denied\n";
 }

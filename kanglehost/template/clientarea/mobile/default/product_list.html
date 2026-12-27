@@ -8,7 +8,6 @@
   .kanglehost-mobile-list__name { overflow: hidden; font-size: 15px; font-weight: 600; line-height: 22px; text-overflow: ellipsis; white-space: nowrap; }
   .kanglehost-mobile-list__meta { margin-top: 6px; color: #86909c; font-size: 12px; line-height: 18px; }
   .kanglehost-mobile-list__description { display: -webkit-box; margin-top: 8px; overflow: hidden; color: #86909c; font-size: 13px; line-height: 20px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-  .kanglehost-mobile-list__price { margin-top: 14px; color: #0052d9; font-size: 14px; font-weight: 600; }
   .kanglehost-mobile-list__action { display: block; margin-top: 12px; padding: 8px; background: #0052d9; color: #fff; font-size: 13px; text-align: center; }
 </style>
 <div class="kanglehost-mobile-list">
@@ -35,8 +34,7 @@
       <a class="kanglehost-mobile-list__plan" href="/cart/goods.htm?id={$product.id}">
         <div class="kanglehost-mobile-list__name">{$product.name}</div>
         {if !empty($product.description)}<div class="kanglehost-mobile-list__description">{$product.description}</div>{/if}
-        <div class="kanglehost-mobile-list__price">{$product.price|default='0.00'} 元</div>
-        <div class="kanglehost-mobile-list__action">选择套餐</div>
+        <div class="kanglehost-mobile-list__action">选择配置并查看价格</div>
       </a>
       {/foreach}
     {/if}

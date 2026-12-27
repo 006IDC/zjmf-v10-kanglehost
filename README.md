@@ -1,5 +1,9 @@
 # V10 康乐虚拟主机模块 · 开源版
 
+**1.0.1 测试分支**　仅供隔离环境核验。当前市场与 GitHub 稳定包仍为 1.0.0。以下下载、安装和校验请使用 [稳定版说明](https://github.com/006IDC/zjmf-v10-kanglehost/tree/main)。
+
+本次调整了手机套餐入口，选择配置后查看 V10 报价。缓存写入失败时隐藏一键登录按钮，主机详情仍可使用。
+
 在智简魔方 V10 销售康乐虚拟主机，订单付款后按套餐自动开通。客户可在会员中心查看解析 IP 和已绑定域名，一键登录 EasyPanel、启停空间、重置密码和续费。域名绑定与解绑在 EasyPanel 操作，自动续费开关需站点启用相应功能。
 
 适用于智简魔方业务系统 V10 10.7.5 全新安装，需自备 Kangle 和已配置有效 HTTPS 证书的 EasyPanel。已有 kanglehost 模块、接口或历史数据的站点请勿覆盖、降级或并装。
@@ -13,7 +17,7 @@
 ## 安装与配置
 
 1. 备份站点和数据库。核对系统中没有同名模块、关联商品或旧表。曾安装过该模块的站点，请保留原版本并先确认数据迁移方案。
-2. 从[发行页](https://github.com/006IDC/zjmf-v10-kanglehost/releases/tag/v1.0.0-r3)下载 kanglehost-1.0.0.zip，按[校验文件](SHA256SUMS.txt)核对 SHA-256。解压至站点 public/plugins/ 目录，确认主文件位于 public/plugins/server/kanglehost/Kanglehost.php。不要把 GitHub 的源码归档当作安装包。
+2. 从[发行页](https://github.com/006IDC/zjmf-v10-kanglehost/releases/tag/v1.0.0-r3)下载 kanglehost-1.0.0.zip，按[稳定版校验文件](https://github.com/006IDC/zjmf-v10-kanglehost/blob/v1.0.0-r3/SHA256SUMS.txt)核对 SHA-256。解压至站点 public/plugins/ 目录，确认主文件位于 public/plugins/server/kanglehost/Kanglehost.php。不要把 GitHub 的源码归档当作安装包。
 3. 在 V10 后台的接口管理中选择康乐虚拟主机，配置 EasyPanel 接口地址与安全码。仅支持证书有效且主机名匹配的 HTTPS 地址。未填写协议时默认使用 HTTPS，显式 HTTP 地址会被拒绝。首次创建接口时模块会初始化数据表，若出现结构提示，请先检查数据库权限和表结构。
 4. 测试连接后，将测试商品关联到该接口，设置网页空间、数据库空间、流量、域名额度、带宽等套餐参数和价格。用测试客户下单，核对开通的空间、状态及到期日，再开放销售。
 

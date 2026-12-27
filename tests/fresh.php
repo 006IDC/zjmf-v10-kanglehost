@@ -71,7 +71,7 @@ namespace {
     $base=$argv[1]??(__DIR__.'/../kanglehost');
     foreach (['Kanglehost','lib/SchemaException','lib/ModuleSchema','lib/CopyRepair'] as $name) require $base.'/'.$name.'.php';
     $module = new \server\kanglehost\Kanglehost();
-    verify($module->metaData() === ['display_name'=>'零零陆康乐虚拟主机','version'=>'1.0.0'],'server metadata');
+    verify($module->metaData() === ['display_name'=>'零零陆康乐虚拟主机','version'=>'1.0.1'],'server metadata');
     verify(CopyRepair::saleCheck(7)['status'] === 400,'no checkout without copy table');
     verify($module->afterCreateFirstServer() && Mysql::$creates===3 && !Mysql::$locked,'first interface creates exactly three tables');
     verify($module->schemaStatus()['ready'] && $module->upgrade('1.0.0') && Mysql::$creates===3,'repeat migration preserves schema');

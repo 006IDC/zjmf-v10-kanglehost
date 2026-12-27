@@ -1,15 +1,15 @@
 {
   "module": "server",
   "name": "kanglehost",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "files": [
     {
       "path": "kanglehost/Kanglehost.php",
-      "sha256": "0f1e099c5d0ab973d1a3f64f5d43dcaaa034d031206b034a9b7a1d63ba86c9df"
+      "sha256": "8af593d0d87c7334164943722d9820685b03e7fc2a75988bcc19b170372b209d"
     },
     {
       "path": "kanglehost/README.md",
-      "sha256": "f7daa6b1dc09900ef73ff99dd42ac5e8d2e9e661f428ee2215ae06d103921825"
+      "sha256": "0a8da91b6f476ca448668436334eaaeb4457e9f9a6185c77481c5660e9272589"
     },
     {
       "path": "kanglehost/controller/admin/HostController.php",
@@ -101,7 +101,7 @@
     },
     {
       "path": "kanglehost/template/clientarea/mobile/default/product_list.html",
-      "sha256": "4333241f1664795f459c6d20fc5c4c9a6e3d7cadfd509e7ba5e758670a41d2c2"
+      "sha256": "285dde77237474d1c3ffd16216111a446e259042ce9422b1525bc595c67f441c"
     },
     {
       "path": "kanglehost/template/clientarea/pc/default/api/host.js",

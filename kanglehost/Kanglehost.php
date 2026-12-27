@@ -25,7 +25,7 @@ class Kanglehost
 
     public function metaData()
     {
-        return ['display_name' => '零零陆康乐虚拟主机', 'version' => '1.0.0'];
+        return ['display_name' => '零零陆康乐虚拟主机', 'version' => '1.0.1'];
     }
 
     protected $heldHostLocks = [];
@@ -1413,17 +1413,18 @@ JS
         }
         try {
             $token = bin2hex(random_bytes(32));
+            $saved = Cache::set('kanglehost_panel_login_' . hash('sha256', $token), [
+                'host_id' => $hostId,
+                'client_id' => $clientId,
+                'actor_id' => (int)get_client_id(false) ?: $clientId,
+                'panel_url' => $panelUrl,
+                'username' => $username,
+            ], 900);
+            return $saved ? $token : '';
         } catch (\Throwable $e) {
+            // A cache outage must not break the rest of the host detail page.
             return '';
         }
-        Cache::set('kanglehost_panel_login_' . hash('sha256', $token), [
-            'host_id' => $hostId,
-            'client_id' => $clientId,
-            'actor_id' => (int)get_client_id(false) ?: $clientId,
-            'panel_url' => $panelUrl,
-            'username' => $username,
-        ], 900);
-        return $token;
     }
 
     public function resolvePanelLoginToken($hostId, $clientId, $token, $actorId = 0)

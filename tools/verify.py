@@ -9,7 +9,7 @@ import zipfile
 
 root = Path(__file__).resolve().parent.parent
 manifest = json.loads((root / 'release-manifest.json').read_text())
-if (manifest['module'], manifest['name'], manifest['version']) != ('server', 'kanglehost', '1.0.0'):
+if (manifest['module'], manifest['name'], manifest['version']) != ('server', 'kanglehost', '1.0.1'):
     raise ValueError('Unexpected module version or identity')
 files = {}
 for path in sorted((root / 'kanglehost').rglob('*')):
@@ -37,7 +37,7 @@ subprocess.run(['node', '--test', *sorted(tests.glob('*.test.cjs'))], cwd=root, 
 if len(sys.argv) == 2:
     output = Path(sys.argv[1])
     output.mkdir(parents=True, exist_ok=True)
-    for name, prefix in [('kanglehost-1.0.0.zip', 'server/'), ('kanglehost.zip', '')]:
+    for name, prefix in [('kanglehost-1.0.1.zip', 'server/'), ('kanglehost.zip', '')]:
         with zipfile.ZipFile(output / name, 'x') as archive:
             for key, value in files.items():
                 entry = zipfile.ZipInfo(prefix + key, (2026, 12, 19, 0, 0, 0))

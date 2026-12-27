@@ -29,9 +29,11 @@ template = files['kanglehost/template/clientarea/pc/default/product_list.html'].
 for asset in re.findall(r'/plugins/server/([^"?]+)', template):
     if asset not in files:
         raise ValueError('Missing asset '+asset)
-subprocess.run(['php', str(root / 'tests/fresh.php')], check=True)
-subprocess.run(['php', str(root / 'tests/https.php')], check=True)
-subprocess.run(['php', str(root / 'tests/admin_access.php')], check=True)
+tests = root / 'tests'
+for script in sorted(tests.glob('*.php')):
+    if script.name != 'host_memory.php':  # in-memory adapter used by the tests
+        subprocess.run(['php', str(script)], cwd=root, check=True)
+subprocess.run(['node', '--test', *sorted(tests.glob('*.test.cjs'))], cwd=root, check=True)
 if len(sys.argv) == 2:
     output = Path(sys.argv[1])
     output.mkdir(parents=True, exist_ok=True)

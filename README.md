@@ -1,12 +1,12 @@
-# 智简魔方 V10 · 零零陆康乐虚拟主机 1.0.0
+# V10 康乐虚拟主机模块 · 开源版
 
 在智简魔方 V10 销售康乐虚拟主机，订单付款后按套餐自动开通。客户可在会员中心查看解析 IP 和已绑定域名，一键登录 EasyPanel、启停空间、重置密码和续费。域名绑定与解绑在 EasyPanel 操作，自动续费开关需站点启用相应功能。
 
 适用于智简魔方业务系统 V10 10.7.5 全新安装，需自备 Kangle 和已配置有效 HTTPS 证书的 EasyPanel。已有 kanglehost 模块、接口或历史数据的站点请勿覆盖、降级或并装。
 
-**[下载首装包 1.0.0-r3](https://github.com/006IDC/zjmf-v10-kanglehost/releases/download/v1.0.0-r3/kanglehost-1.0.0.zip)** · [智简魔方应用市场（审核通过后可用）](https://my.idcsmart.com/shop/shop_detail.html?id=2832) · [提交问题](https://github.com/006IDC/zjmf-v10-kanglehost/issues/new) · [零零陆云计算](https://www.006idc.cn/)
+**[下载首装包 1.0.0-r3](https://github.com/006IDC/zjmf-v10-kanglehost/releases/download/v1.0.0-r3/kanglehost-1.0.0.zip)** · [智简魔方应用市场 · 零零陆康乐虚拟主机](https://my.idcsmart.com/shop/shop_detail.html?id=2832) · [提交问题](https://github.com/006IDC/zjmf-v10-kanglehost/issues/new) · [零零陆云计算](https://www.006idc.cn/)
 
-安全修订 1.0.0-r3 保留模块版本 1.0.0。后台详情不再预载主机密码。查看密码或进入面板需具备产品详情、产品模块页及商品接口配置权限，限管理范围内的正常主机。站点启用产品操作密码时按提示验证。关闭查看提示后页面不保留主机密码。
+市场和后台显示的模块版本为 1.0.0。GitHub 的 r3 是首装包修订号。后台详情不再预载主机密码。查看密码或进入面板需具备产品详情、产品模块页及商品接口配置权限，限管理范围内的正常主机。站点启用产品操作密码时按提示验证。关闭查看提示后页面不保留主机密码。
 
 请停用旧的 HTTP 面板地址，改用 HTTPS 后测试连接。若曾通过 HTTP 传输密码，请在确认连接安全后更换相关密码。
 
@@ -25,6 +25,20 @@
 
 本模块自研代码按 [MIT 许可](LICENSE) 开源。本模块不包含智简魔方、Kangle 或 EasyPanel 软件及其使用许可。
 
+## 安装后检查
+
+- 使用独立测试商品和测试客户，核对购买周期、基础价和选配单价。1.0.0 的手机套餐列表按“元”展示基础价，其他币种请先核对选配页报价再开放手机入口。
+- 开通后核对同一账号的空间、数据库、带宽和域名额度。面板没有确认时先同步原实例，避免重复创建。
+- 验证授权客户可以登录面板、更新密码和启停空间。若面板登录提示凭证失效，检查 V10 缓存读写及 HTTPS 地址。
+- 续费使用 V10 原生续费功能。核对到期时间延长、账号不变，手动暂停的空间仍保持暂停。
+
 ## 本地验证
 
-在仓库根目录执行 python3 tools/verify.py，检查 PHP 语法、文件清单、静态资源和模拟首次安装。运行 python3 tools/verify.py dist 会另行生成两个 ZIP，输出目录中不能有同名文件。kanglehost-1.0.0.zip 用于手动安装，kanglehost.zip 仅用于提交应用市场。首次安装测试使用内存数据，不会连接真实面板。
+使用 PHP CLI（含 mbstring 和 filter）、Python 3.9+、Node.js 20+ 和 npm。在仓库根目录运行
+
+```sh
+npm ci --ignore-scripts
+python3 tools/verify.py
+```
+
+校验脚本检查发行清单和模板资源，运行 PHP 模拟测试及前端测试。测试不连接真实面板。运行 `python3 tools/verify.py dist` 会在测试通过后生成手动首装包和市场提交包 `kanglehost.zip`，请使用没有同名文件的输出目录。构建结果可与仓库的 `SHA256SUMS.txt` 对照。

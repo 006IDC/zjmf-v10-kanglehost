@@ -1,21 +1,27 @@
-# V10 康乐虚拟主机模块 · 开源版
+# 智简魔方 V10 · 康乐虚拟主机模块
 
 在智简魔方 V10 销售康乐虚拟主机，订单付款后按套餐自动开通。客户可在会员中心查看解析 IP 和已绑定域名，一键登录 EasyPanel、启停空间、重置密码和续费。域名绑定与解绑在 EasyPanel 操作，自动续费开关需站点启用相应功能。
 
-适用于智简魔方业务系统 V10 10.7.5，需自备 Kangle 和已配置有效 HTTPS 证书的 EasyPanel。新站请看「全新安装与配置」，已有公开版请先看升级说明。
+适用版本 **V10 10.7.5** · 应用版本 **1.0.1** · 应用标识 `Kanglehost` · [MIT 许可](LICENSE)
 
-**[下载首装包 1.0.1](https://github.com/006IDC/zjmf-v10-kanglehost/releases/download/v1.0.1/kanglehost-1.0.1.zip)** · [智简魔方应用市场 · 零零陆康乐虚拟主机](https://my.idcsmart.com/shop/shop_detail.html?id=2832) · [提交问题](https://github.com/006IDC/zjmf-v10-kanglehost/issues/new) · [零零陆云计算](https://www.006idc.cn/)
+[智简魔方应用市场 #2832](https://my.idcsmart.com/shop/shop_detail.html?id=2832) · [下载首装包 1.0.1](https://github.com/006IDC/zjmf-v10-kanglehost/releases/download/v1.0.1/kanglehost-1.0.1.zip) · [SHA-256 校验](https://github.com/006IDC/zjmf-v10-kanglehost/releases/download/v1.0.1/SHA256SUMS.txt) · [提交问题](https://github.com/006IDC/zjmf-v10-kanglehost/issues)
+
+首次安装可从应用市场获取，也可按下文手动安装 GitHub 首装包。两种方式任选一种。GitHub 自动生成的 Source code 压缩包仅供查阅源码。
+
+需自备 Kangle 和已配置有效 HTTPS 证书的 EasyPanel。新站请看「全新安装与配置」，已有公开版请先看升级说明。
 
 1.0.1 的手机套餐列表引导用户选配后查看 V10 报价。缓存写入失败时暂时隐藏面板登录入口，主机详情仍可查看。后台详情不再预载主机密码。查看密码或进入面板需具备产品详情、产品模块页及商品接口配置权限，限管理范围内的正常主机。站点启用产品操作密码时按提示验证。关闭查看提示后页面不保留主机密码。
 
 请停用旧的 HTTP 面板地址，改用 HTTPS 后测试连接。若曾通过 HTTP 传输密码，请在确认连接安全后更换相关密码。
 
-## 从公开版 1.0.0 升级
+## 已安装站点如何升级
+
+**公开版 1.0.0-r3 → 1.0.1**
 
 适用起点为本项目的 1.0.0-r3（后台显示 1.0.0，含市场 2832 同版）。只看版本号无法区分早期修订。来源不明、早期修订、私有 3.x 或自行改过的同名模块，请先核对差异和迁移方案，切勿直接覆盖、降级或并装。
 
 1. 在测试环境核对现有商品、主机绑定和续费价格。确认首个接口已登记，表结构正常，站点具备应用下载升级权限、ionCube Loader 和目录写权限。暂停业务写入，备份数据库、`public/plugins/server/kanglehost/` 和同级 `Kanglehost_version.txt`（若存在），记录原版本。
-2. 市场提供 1.0.1 后，在 V10 后台进入「应用 → 应用列表 → 其他应用升级」，核对「零零陆康乐虚拟主机」由 1.0.0 升至 1.0.1，再点击升级。没有提示时先核实站点授权、是否已取得 2832、接口登记及市场版本。不要删除接口或卸载重装。
+2. 在已授权的 V10 后台进入「应用 → 应用列表 → 其他应用升级」，确认标识为 `Kanglehost`，核对「零零陆康乐虚拟主机」由 1.0.0 升至 1.0.1，再点击升级。没有提示时先核实站点授权、是否已取得 2832、接口登记及市场版本。不要删除接口或卸载重装。
 3. 升级后核对后台版本及版本文件均为 1.0.1，复查套餐配置、主机绑定、购买及续费价格、面板登录后再恢复销售。若失败，文件可能已更新但版本登记仍为旧值。暂停写入，按同一备份点恢复模块目录、版本文件原状和受影响的数据库记录，核对原版本与业务数据后再恢复服务。
 
 V10 10.7.5 隔离测试已验证原版升级逻辑和上述版本间的数据保留。测试使用本地安装包模拟市场下发，实际可用版本以授权站点显示为准。
@@ -23,7 +29,7 @@ V10 10.7.5 隔离测试已验证原版升级逻辑和上述版本间的数据保
 ## 全新安装与配置
 
 1. 备份站点和数据库。核对系统中没有同名模块、关联商品或旧表。有历史数据时请先核对升级条件。
-2. 从[发行页](https://github.com/006IDC/zjmf-v10-kanglehost/releases/tag/v1.0.1)下载 kanglehost-1.0.1.zip，按[稳定版校验文件](https://github.com/006IDC/zjmf-v10-kanglehost/blob/v1.0.1/SHA256SUMS.txt)核对 SHA-256。解压至站点 public/plugins/ 目录，确认主文件位于 public/plugins/server/kanglehost/Kanglehost.php。不要把 GitHub 的源码归档当作安装包。
+2. 选择 GitHub 手动安装时，从[发行页](https://github.com/006IDC/zjmf-v10-kanglehost/releases/tag/v1.0.1)下载 kanglehost-1.0.1.zip，按[稳定版校验文件](https://github.com/006IDC/zjmf-v10-kanglehost/blob/v1.0.1/SHA256SUMS.txt)核对 SHA-256。解压至站点 public/plugins/ 目录，确认主文件位于 public/plugins/server/kanglehost/Kanglehost.php。不要把 GitHub 的源码归档当作安装包。
 3. 在 V10 后台的接口管理中选择康乐虚拟主机，配置 EasyPanel 接口地址与安全码。仅支持证书有效且主机名匹配的 HTTPS 地址。未填写协议时默认使用 HTTPS，显式 HTTP 地址会被拒绝。首次创建接口时模块会初始化数据表，若出现结构提示，请先检查数据库权限和表结构。
 4. 测试连接后，将测试商品关联到该接口，设置网页空间、数据库空间、流量、域名额度、带宽等套餐参数和价格。用测试客户下单，核对开通的空间、状态及到期日，再开放销售。
 
@@ -52,3 +58,5 @@ python3 tools/verify.py
 ```
 
 校验脚本检查发行清单和模板资源，运行 PHP 模拟测试及前端测试。测试不连接真实面板。运行 `python3 tools/verify.py dist` 会在测试通过后生成手动首装包和市场提交包 `kanglehost.zip`，请使用没有同名文件的输出目录。构建结果可与仓库的 `SHA256SUMS.txt` 对照。
+
+[零零陆云计算](https://www.006idc.cn/)

@@ -30,6 +30,11 @@ namespace {
     $host=['id'=>101,'product_id'=>3,'status'=>'Active','billing_cycle'=>'recurring_prepayment','billing_cycle_name'=>'月付','renew_amount'=>'12.3400','active_time'=>1700000000,'due_time'=>1702592000,'name'=>'"><img src=x>'];
     $html=KanglehostUi::billing(new ArrayObject($host));
     verify(strpos($html,'¥12.34')!==false && strpos($html,date('Y-m-d H:i:s',$host['active_time']))!==false && strpos($html,date('Y-m-d H:i:s',$host['due_time']))!==false && strpos($html,'月付')!==false && strpos($html,'<img')===false,'stored amount, dates, cycle and escaped name');
+    $valid=$host; $valid['due_time']=time()+86400;
+    verify(strpos(KanglehostUi::billing($valid),'kh-upgrade')!==false,'active prepaid host can request an upgrade');
+    verify(strpos(KanglehostUi::billing($valid),'kh-unsubscribe')!==false && strpos(KanglehostUi::billing(['status'=>'Suspended']+$valid),'kh-unsubscribe')===false,'native unsubscribe only for active host');
+    foreach([['status'=>'Suspended'],['billing_cycle'=>'recurring_postpaid'],['billing_cycle'=>'free'],['due_time'=>time()-1],['change_billing_cycle_id'=>55]] as $override)
+        verify(strpos(KanglehostUi::billing($override+$valid),'kh-upgrade')===false,'upgrade hidden for '.json_encode($override));
     foreach([['status'=>'Deleted'],['status'=>'Pending'],['renew_forbidden'=>1],['change_billing_cycle_id'=>55],['billing_cycle'=>'free'],['billing_cycle'=>'onetime']] as $override)
         verify(strpos(KanglehostUi::billing($override+$host),'kh-bill-mount')===false,'no renewal for '.json_encode($override));
     verify(strpos($html,'kh-bill-mount')!==false && strpos(KanglehostUi::billing(['status'=>'Suspended']+$host),'kh-bill-mount')!==false,'eligible active and suspended');

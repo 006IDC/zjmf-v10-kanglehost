@@ -43,10 +43,15 @@
     <div class="kh-admin-row"><dt>密码</dt><dd><button type="button" class="kh-admin-button" data-kh-action="reveal">查看密码</button></dd></div>
     {/if}
     <div class="kh-admin-row"><dt>远程 ID</dt><dd>{$link.remote_id|default='--'}</dd></div>
+    {if !empty($panel_live)}
     <div class="kh-admin-row"><dt>实时状态</dt><dd>{$runtime_status_name}</dd></div>
-    <div class="kh-admin-row"><dt>实时空间</dt><dd>{$info.web_quota|default=0} MB</dd></div>
-    <div class="kh-admin-row"><dt>实时数据库</dt><dd>{$info.db_quota|default=0} MB</dd></div>
-    <div class="kh-admin-row"><dt>实时域名额度</dt><dd>{$info.domain|default=0}</dd></div>
+    <div class="kh-admin-row"><dt>实时空间</dt><dd>{if isset($info.web_quota)}{$info.web_quota} MB{else/}未返回{/if}</dd></div>
+    <div class="kh-admin-row"><dt>实时数据库</dt><dd>{if isset($info.db_quota)}{$info.db_quota} MB{else/}未返回{/if}</dd></div>
+    <div class="kh-admin-row"><dt>实时域名额度</dt><dd>{if !isset($info.domain)}未返回{elseif $info.domain < 0}不限{else/}{$info.domain}{/if}</dd></div>
+    {else/}
+    <div class="kh-admin-row"><dt>本地记录</dt><dd>{$runtime_status_name}</dd></div>
+    <div class="kh-admin-row kh-admin-wide"><dt>面板状态</dt><dd>暂未确认实时数据，请稍后刷新。</dd></div>
+    {/if}
     <div class="kh-admin-row kh-admin-wide"><dt>最近同步</dt><dd>{if ($link['sync_status'] ?? '') == 'ok'}同步成功{elseif ($link['sync_status'] ?? '') == 'failed'/}同步失败{else/}{$link.sync_status|default='尚未同步'}{/if}{if !empty($link.last_sync_time)} · {:date('Y-m-d H:i:s', (int)$link['last_sync_time'])}{/if}</dd></div>
 
     {if ($link['sync_status'] ?? '') == 'failed'}

@@ -1,15 +1,19 @@
 {
   "module": "server",
   "name": "kanglehost",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "files": [
     {
       "path": "kanglehost/Kanglehost.php",
-      "sha256": "8af593d0d87c7334164943722d9820685b03e7fc2a75988bcc19b170372b209d"
+      "sha256": "6d1186c10aa0fbe77dd1763c12806d4675cd9ab7ecab32d1310483dbd0ff5d8a"
+    },
+    {
+      "path": "kanglehost/LICENSE",
+      "sha256": "685aa8b1f35348d3df87d5eaee02a96991bf32997d2a813d49316040ce2679ee"
     },
     {
       "path": "kanglehost/README.md",
-      "sha256": "6f7972c26755f8b39d9d5b3b061fba02492c8bb646c33517b2870a1c19d402cf"
+      "sha256": "692227a74d494261e8df5e022449393a85ae90582cbad9849ad10babc8950718"
     },
     {
       "path": "kanglehost/controller/admin/HostController.php",
@@ -53,7 +57,7 @@
     },
     {
       "path": "kanglehost/lib/KanglehostOrderUi.php",
-      "sha256": "f70fe6f8f9597cd6b3f1336f3c9223d59b3b4330ce59759be71404e36ce56249"
+      "sha256": "fcb0d642e62c7d3720eb622ef0d300234131bc87f57b6158e689e530a07cd1ce"
     },
     {
       "path": "kanglehost/lib/KanglehostSyncUi.php",
@@ -61,7 +65,7 @@
     },
     {
       "path": "kanglehost/lib/KanglehostUi.php",
-      "sha256": "6fd2abab57a21add66b0adb98881cff6745d175d69163d7b948b0c5c053490f1"
+      "sha256": "daa0406f082dd444b11ac5a16ce2837a4ae2c22dbe676ae9bcf655b9dff00598"
     },
     {
       "path": "kanglehost/lib/LastServerGuard.php",
@@ -93,7 +97,7 @@
     },
     {
       "path": "kanglehost/template/admin/host_detail.html",
-      "sha256": "5f73266fd71bd83f6655d97f1787f279d64289e9371b7b7bb40bc4332b7d893e"
+      "sha256": "ca9145fba6fab878b039709be0b84299a1528b3c3d2e4dfee768e782aea04a0b"
     },
     {
       "path": "kanglehost/template/clientarea/host_detail.html",
@@ -101,7 +105,7 @@
     },
     {
       "path": "kanglehost/template/clientarea/mobile/default/product_list.html",
-      "sha256": "285dde77237474d1c3ffd16216111a446e259042ce9422b1525bc595c67f441c"
+      "sha256": "43a1c22e7f4ee0b05d14b3ce3c09c04d24a9f927ba0202f54c3813f0ae5b3627"
     },
     {
       "path": "kanglehost/template/clientarea/pc/default/api/host.js",

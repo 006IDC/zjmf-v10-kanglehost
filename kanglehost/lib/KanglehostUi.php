@@ -32,7 +32,7 @@ final class KanglehostUi
         foreach ($fields as $key => $text) {
             $html .= '<div><dt>'.$key.'</dt><dd>'.$escape($text).'</dd></div>';
         }
-        $html .= '</dl>';
+        $html .= '</dl>'.self::upgrade($host).self::unsubscribe($host);
         if (!$eligible) return $html.'</section>';
         $html .= '<div class="kh-bill-mount" data-id="'.$id.'" data-product="'.$product.'" data-due="'.$due
             .'" data-name="'.$escape($host['name'] ?? '').'"></div></section>';
@@ -40,9 +40,14 @@ final class KanglehostUi
 <script>
 (function () {
     const slot = document.querySelector('.kh-bill-mount:not([data-bound])');
-    if (!slot || typeof Vue === 'undefined' || typeof renewDialog === 'undefined' ||
-        typeof payDialog === 'undefined' || typeof havePlugin !== 'function' || !havePlugin('IdcsmartRenew')) return;
+    if (!slot) return;
     slot.dataset.bound = '1';
+    if (typeof Vue === 'undefined' || typeof renewDialog === 'undefined' ||
+        typeof payDialog === 'undefined' || typeof havePlugin !== 'function' || !havePlugin('IdcsmartRenew')) {
+        slot.textContent = '在线续费暂不可用，请联系服务商。';
+        return;
+    }
+
     const id = Number(slot.dataset.id);
     const props = {id, productId:Number(slot.dataset.product), instanceName:slot.dataset.name,
         currentDueTime:Number(slot.dataset.due)};
@@ -67,7 +72,15 @@ final class KanglehostUi
         },
         render(h) {
             const actions = [h('button', {attrs:{type:'button'}, class:'kh-renew-button',
-                on:{click:()=>this.$refs.quote.showRenew(false)}}, '续费')];
+                on:{click:()=>{
+                    const quote = this.$refs.quote;
+                    // V10's default theme expects two labels normally supplied by cloud modules.
+                    if (quote.lang && !quote.lang.common_cloud_label11) {
+                        quote.lang = Object.assign({}, quote.lang, {common_cloud_label11:'合计'});
+                    }
+                    quote.showRenew(false);
+                    if ('renewTitle' in quote && !quote.renewTitle) quote.renewTitle = '续费';
+                }}}, '续费')];
             if (this.auto !== null) {
                 actions.push(h('span', {class:'kh-auto'}, ['自动续费',
                     h(autoRenew, {props:{id,isAutoRenew:this.auto}, on:{update:this.readAuto}})]));
@@ -87,6 +100,97 @@ final class KanglehostUi
 })();
 </script>
 HTML;
+    }
+
+    /** V10 owns the quote, order, payment and settlement for a product change. */
+    public static function upgrade($host)
+    {
+        $id = (int)($host['id'] ?? 0);
+        if ($id <= 0 || (int)($host['product_id'] ?? 0) <= 0 || ($host['status'] ?? '') !== 'Active' || ($host['billing_cycle'] ?? '') !== 'recurring_prepayment'
+            || (int)($host['due_time'] ?? 0) <= time() || !empty($host['change_billing_cycle_id'])) return '';
+        $escape = static function ($value) { return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); };
+        $currencyPrefix=$escape(configuration('currency_prefix'));
+        $currencySuffix=$escape(configuration('currency_suffix'));
+        return '<style>.kh-upgrade{display:inline-block;margin:12px 14px 12px 0}.kh-upgrade dialog{box-sizing:border-box;width:460px;max-width:calc(100vw - 24px);padding:24px;border:1px solid #dbe2ec;border-radius:10px;color:#172b4d;box-shadow:0 16px 48px #152a4c30}.kh-upgrade dialog::backdrop{background:#0f1e3680}.kh-upgrade dialog label,.kh-upgrade dialog p{display:block;margin:12px 0}.kh-upgrade dialog select{display:block;width:100%;margin-top:8px;padding:8px}.kh-upgrade [data-spec]{padding-left:22px}.kh-upgrade [data-message]{display:block;font-size:12px}</style><div class="kh-upgrade" data-id="'.$id.'" data-prefix="'.$currencyPrefix.'" data-suffix="'.$currencySuffix.'"><button type="button" class="kh-renew-button" data-open>升降配</button><span data-message role="status"></span><dialog aria-label="升降配"><h3>升降配</h3><label>目标套餐 <select data-target></select></label><p data-quote role="status">请选择目标套餐查看报价。</p><ul data-spec></ul><p>降配不自动退差价，退款请联系服务商审核。缩容会直接降低空间额度，系统不检查已用空间。请先备份并确认用量不超过新额度，以免无法写入文件。</p><button type="button" data-cancel>取消</button><button type="button" data-submit disabled>确认下单</button></dialog><div data-payment></div></div>'.<<<'HTML'
+<script>(function(){
+var root=document.querySelector('.kh-upgrade:not([data-bound])');if(!root)return;root.dataset.bound='1';
+var id=Number(root.dataset.id),select=root.querySelector('[data-target]'),quote=root.querySelector('[data-quote]'),spec=root.querySelector('[data-spec]'),message=root.querySelector('[data-message]'),submit=root.querySelector('[data-submit]'),dialog=root.querySelector('dialog'),price=null,busy=false,payment=null,orderStarted=false,quoteRevision=0;
+function error(e){var data=e&&e.response&&e.response.data||e&&e.data;return data&&data.msg||e&&e.message||'请求失败'}
+function accepted(response){var data=response&&response.data;if(!data||data.status!==200)throw Error(data&&data.msg||'请求失败');return data.data||{}}
+function readAmount(value){
+ if(typeof value!=='string'&&typeof value!=='number')return NaN;
+ const text=String(value);
+ if(!/^-?[0-9]+(?:\.[0-9]{1,2})?$/.test(text))return NaN;
+ const n=Number(text);
+ return Number.isSafeInteger(Math.round(n*100))?n:NaN
+}
+function money(n){return root.dataset.prefix+n.toFixed(2)+root.dataset.suffix}
+function pending(text){message.textContent=text;quote.textContent=text}
+function show(){if(dialog.showModal)dialog.showModal();else dialog.setAttribute('open','')}
+function close(){if(dialog.close)dialog.close();else dialog.removeAttribute('open')}
+function load(){if(busy||orderStarted){if(orderStarted)message.textContent='请先核对刚提交的变配订单，勿重复下单。';return}busy=true;message.textContent='正在读取可选套餐…';Axios.get('/host/'+id+'/product_upgrade').then(accepted).then(function(data){
+  select.replaceChildren();var list=Array.isArray(data.list)?data.list:[];
+  list.forEach(function(item){var option=document.createElement('option');option.value=String(item.id);option.textContent=item.name||('套餐 '+item.id);select.appendChild(option)});
+  if(!list.length){message.textContent='当前没有可升降配套餐。';return}
+  message.textContent='';show();return change();
+}).catch(function(e){message.textContent=error(e)}).finally(function(){busy=false})}
+function change(){var revision=++quoteRevision;price=null;submit.disabled=true;spec.replaceChildren();quote.textContent='正在计算报价…';var target=Number(select.value);
+ if(!Number.isSafeInteger(target)||target<=0){quote.textContent='请选择目标套餐。';return Promise.resolve()}
+ return Axios.post('/host/'+id+'/product_upgrade/price',{product_id:target}).then(accepted).then(function(data){
+  if(revision!==quoteRevision||Number(select.value)!==target)return;
+  var difference=readAmount(data.price_difference??data.amount),renew=readAmount(data.renew_price);
+  if(!Number.isFinite(difference)||difference<0||!Number.isFinite(renew)||renew<0)throw Error('报价数据不完整');
+  price={target:target,difference:difference};
+  (Array.isArray(data.preview)?data.preview:[]).forEach(function(item){if(!item||!item.name)return;var li=document.createElement('li');li.textContent=String(item.name)+'：'+String(item.value??'');spec.appendChild(li)});
+  quote.textContent='本次补差价 '+money(difference)+'，变配后续费价 '+money(renew)+'。请在下单前确认目标套餐资源。';
+  submit.disabled=false;
+ }).catch(function(e){if(revision===quoteRevision&&Number(select.value)===target)quote.textContent=error(e)})}
+function showPayment(orderId){if(typeof Vue==='undefined'||typeof payDialog==='undefined'){pending('订单已创建，请到订单中心完成付款。');return}
+ if(!payment){payment=new Vue({render:function(h){return h(payDialog,{ref:'pay',on:{payok:function(){pending('付款已完成，变配可能仍在执行，请刷新产品详情核对。')}}})}}).$mount();root.querySelector('[data-payment]').appendChild(payment.$el)}
+ payment.$refs.pay.showPayDialog(orderId)}
+function order(){if(busy||orderStarted||!price||Number(select.value)!==price.target)return;
+ if(price.difference>0&&(typeof Vue==='undefined'||typeof payDialog==='undefined')){quote.textContent='支付组件暂不可用，请联系服务商。';return}
+ busy=true;orderStarted=true;submit.disabled=true;select.disabled=true;quote.textContent='正在创建变配订单…';
+ Axios.post('/host/'+id+'/product_upgrade/order',{product_id:price.target}).then(accepted).then(function(data){
+  var orderId=Number(data.id),amount=readAmount(data.amount);
+  if(!Number.isSafeInteger(orderId)||orderId<=0||!Number.isFinite(amount))throw Error('订单结果待核实，请勿重复下单');
+  close();price=null;
+  if(amount>0){message.textContent='订单已创建，请完成补差价 '+money(amount)+'。付款后刷新产品详情核对结果。';showPayment(orderId)}
+  else message.textContent='变配订单已提交，请稍后刷新产品详情核对结果。降配不自动退差价，退款请联系服务商审核。';
+ }).catch(function(e){quote.textContent=error(e)+'。订单结果待核实，请勿重复下单。请查看订单中心或联系服务商。'}).finally(function(){busy=false})}
+root.querySelector('[data-open]').addEventListener('click',load);select.addEventListener('change',change);submit.addEventListener('click',order);root.querySelector('[data-cancel]').addEventListener('click',close);
+})();</script>
+HTML;
+    }
+
+    /** Uses the V10 refund addon's own eligibility, form and verification. */
+    public static function unsubscribe($host)
+    {
+        $id=(int)($host['id'] ?? 0);
+        if($id<=0 || ($host['status'] ?? '') !== 'Active' || !empty($host['change_billing_cycle_id'])) return '';
+        $model=json_encode(['id'=>$id,'due_time'=>(int)($host['due_time'] ?? 0),'change_billing_cycle_id'=>0],JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT);
+        return '<div class="kh-unsubscribe" data-id="'.$id.'"><p>整机退订可能停用主机并删除站点文件，请先备份。仅调整资源请使用升降配。</p><div data-native></div><span data-message role="status"></span></div>'
+            .'<script>(function(hostData){'.<<<'JS'
+var root=document.querySelector('.kh-unsubscribe:not([data-bound])');if(!root)return;root.dataset.bound='1';
+if(typeof Vue==='undefined'||typeof unsubscribe==='undefined'||typeof securityVerification==='undefined'||typeof refundPage!=='function'||typeof refund!=='function'||typeof cancelRefund!=='function'||typeof havePlugin!=='function'||!havePlugin('IdcsmartRefund')){root.hidden=true;return}
+var id=hostData.id,message=root.querySelector('[data-message]');
+Axios.get('/refund/host/'+id+'/refund').then(function(res){var data=res&&res.data;if(!data||data.status!==200)throw Error(data&&data.msg||'退订状态读取失败');return data.data&&data.data.refund||null}).then(function(refundData){
+ new Vue({render:function(h){return h(unsubscribe,{props:{id:id,hostData:hostData,extraCondition:true,refundData:refundData,appendToBody:true},on:{'refresh-refund-msg':function(){window.location.reload()}}})}}).$mount(root.querySelector('[data-native]'));
+}).catch(function(e){message.textContent=e&&e.data&&e.data.msg||e&&e.message||'退订状态读取失败'});
+JS
+            .'})('.$model.');</script>';
+    }
+
+    public static function provisionNotice($notice)
+    {
+        $messages = [
+            '未付款'=>'请在原订单完成付款。已付款请稍后刷新页面，请勿重复支付。',
+            '开通中'=>'主机正在开通，请勿重复下单。稍后刷新页面查看进度，长时间未开通请联系服务商。',
+            '开通待核实'=>'请联系服务商核对原订单，请勿重复下单。',
+        ];
+        $text = $messages[$notice];
+        return '<div class="kh-provision"><p role="status">'.$text.'</p>'
+            . '<button type="button" onclick="window.location.reload()">刷新页面</button></div>';
     }
 
     public static function renderClient(array $model)

@@ -8,6 +8,8 @@ namespace think\facade {
         public static function query($sql,$args=[]){
             if(strpos($sql,'GET_LOCK')!==false){self::$locks++;if(self::$busy)return [['acquired'=>0]];self::$locked=true;return [['acquired'=>1]];}
             if(strpos($sql,'RELEASE_LOCK')!==false){self::$locked=false;return [];}
+            if(strpos($sql,'SELECT 1 FROM information_schema.TABLES')===0)return [[1]];
+            if (strpos($sql,'SHOW COLUMNS FROM `module_kanglehost_host`')===0) return array_map(function($field){return ['Field'=>$field];},array_keys(\server\kanglehost\lib\ModuleSchema::definitions()['host']));
             if(strpos($sql,'SHOW TABLES LIKE')===0) return strpos($sql,'module_kanglehost_')!==false ? [[1]] : [];
             if(strpos($sql,'SELECT TABLE_NAME, ENGINE')===0) return [['ENGINE'=>'InnoDB']];
             if(preg_match('/SHOW (FULL COLUMNS|INDEX) FROM .module_kanglehost_(host|product)./', $sql, $matches)){
@@ -29,10 +31,13 @@ namespace think\facade {
 namespace {
     use think\facade\Db;
     class MemoryQuery {
-        private $table,$where=[];
+        private $table,$where=[],$sets=[];
         function __construct($table){$this->table=$table;}
+        function getTable(){return $this->table;}
         function where($key,$value){$this->where[$key]=$value;return $this;}
-        private function matches($row){foreach($this->where as $key=>$value)if(($row[$key]??null)!=$value)return false;return true;}
+        function whereIn($key,$values){$this->sets[$key]=$values;return $this;}
+        function column($key){return array_column(array_filter(Db::$rows[$this->table]??[],function($r){return $this->matches($r);}),$key);}
+        private function matches($row){foreach($this->sets as $k=>$set)if(!in_array($row[$k]??null,$set,true))return false;foreach($this->where as $key=>$value)if(($row[$key]??null)!=$value)return false;return true;}
         function find(){foreach(Db::$rows[$this->table]??[] as $row)if($this->matches($row))return $row;return null;}
         function value($field){return $this->find()[$field]??null;}
         function insert($row){Db::$rows[$this->table][]=$row;return 1;}

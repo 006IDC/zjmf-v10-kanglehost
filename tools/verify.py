@@ -9,7 +9,7 @@ import zipfile
 
 root = Path(__file__).resolve().parent.parent
 manifest = json.loads((root / 'release-manifest.json').read_text())
-if (manifest['module'], manifest['name'], manifest['version']) != ('server', 'kanglehost', '1.0.1'):
+if (manifest['module'], manifest['name'], manifest['version']) != ('server', 'kanglehost', '1.0.2'):
     raise ValueError('Unexpected module version or identity')
 files = {}
 for path in sorted((root / 'kanglehost').rglob('*')):
@@ -25,6 +25,8 @@ for path, data in files.items():
         subprocess.run(['php', '-l'], input=data, stdout=subprocess.DEVNULL, check=True)
     if re.search(rb'[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}|/Users/|/private/tmp/|/dev/shm/', data):
         raise ValueError('Check personal data in '+path)
+if files.get('kanglehost/LICENSE') != (root / 'LICENSE').read_bytes():
+    raise ValueError('The installation package must carry the repository license')
 template = files['kanglehost/template/clientarea/pc/default/product_list.html'].decode()
 for asset in re.findall(r'/plugins/server/([^"?]+)', template):
     if asset not in files:
@@ -37,7 +39,7 @@ subprocess.run(['node', '--test', *sorted(tests.glob('*.test.cjs'))], cwd=root, 
 if len(sys.argv) == 2:
     output = Path(sys.argv[1])
     output.mkdir(parents=True, exist_ok=True)
-    for name, prefix in [('kanglehost-1.0.1.zip', 'server/'), ('kanglehost.zip', '')]:
+    for name, prefix in [('kanglehost-1.0.2.zip', 'server/'), ('kanglehost.zip', '')]:
         with zipfile.ZipFile(output / name, 'x') as archive:
             for key, value in files.items():
                 entry = zipfile.ZipInfo(prefix + key, (2026, 12, 19, 0, 0, 0))

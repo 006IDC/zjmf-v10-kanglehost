@@ -25,7 +25,7 @@ class Kanglehost
 
     public function metaData()
     {
-        return ['display_name' => '零零陆康乐虚拟主机', 'version' => '1.0.1'];
+        return ['display_name' => '零零陆康乐虚拟主机', 'version' => '1.0.2'];
     }
 
     protected $heldHostLocks = [];
@@ -410,6 +410,12 @@ class Kanglehost
         if($quote['status']!==200)return $quote;
         $config=$quote['data']['config'];
         $config['buyer_terms_version'] = 1;
+        if (array_key_exists('kh_plan',$params)) {
+            $expected = $this->upgradeFingerprint($product['id'], $config, $quote['data']['cycle'], $quote['data']['price']);
+            if (!is_string($params['kh_plan']) || $params['kh_plan'] !== $expected) {
+                return ['status'=>400,'msg'=>'待执行的套餐内容已变更，请核对原订单和节点配置'];
+            }
+        }
         $synced=$this->syncAccountLocked($params,false);
         if($synced['status']!==200)return $synced;
         $api=$this->api($params['server'],$config);
@@ -430,12 +436,113 @@ class Kanglehost
         return ['status'=>200,'msg'=>'宿主机配置已更新，原账号和历史配置已保留'];
     }
 
+    /** Serialize native checkout, including its own unpaid-order replacement step. */
+    public function localProxyInboundOrder($action, array $context, callable $nativeOrder)
+    {
+        if ($action !== 'product_upgrade/order') return $nativeOrder($context);
+        $hostId = (int)($context['host_id'] ?? 0);
+        $clientId = (int)($context['client_id'] ?? 0);
+        if (!$clientId || !$hostId || $hostId !== (int)($context['params']['id'] ?? 0) ||
+            !Db::name('host')->where('id',$hostId)->where('client_id',$clientId)->where('is_delete',0)->find()) {
+            return ['status'=>400,'msg'=>'主机不可用'];
+        }
+        $key = substr('kh:order:'.hash('sha256',$this->fullTable(self::HOST_TABLE).':'.$hostId),0,64);
+        $lock = Db::query('SELECT GET_LOCK(?, 0) AS acquired',[$key]);
+        if (empty($lock[0]['acquired'])) return ['status'=>429,'msg'=>'变配订单正在处理，请稍后核对'];
+        try {
+            $ids = Db::name('upgrade')->where('host_id',$hostId)->where('client_id',$clientId)
+                ->whereIn('status',['Unpaid','Pending'])->column('order_id');
+            if ($ids && Db::name('order')->where('client_id',$clientId)->whereIn('id',$ids)
+                ->whereIn('status',['Unpaid','Paid','WaitUpload','WaitReview','ReviewFail'])->find()) {
+                return ['status'=>400,'msg'=>'已有变配订单，请先在订单中心核对原订单'];
+            }
+            return $nativeOrder($context);
+        } finally {
+            Db::query('SELECT RELEASE_LOCK(?)',[$key]);
+        }
+    }
+
+    private function upgradeFingerprint($id, $cfg, $cycle, $price)
+    {
+        $terms = ProvisioningTerms::request($cfg, '', '');
+        return hash('sha256', json_encode([(int)$id, $cycle, (int)round($price*100), $terms], JSON_THROW_ON_ERROR));
+    }
+
+    // V10 validates ownership, the configured product relation and the running task.
+    // Return only the target tariff. The core calculates the remaining-term difference.
+    private function upgradeOffer($params)
+    {
+        $host = $params['host'];
+        $product = $params['target_product'];
+        $server = $params['server'];
+        $sid = (int)($server['id'] ?? 0);
+        $id = (int)($product['id'] ?? 0);
+        $blocked = ['status'=>400,'msg'=>'仅支持同一接口、相同预付周期的有效虚拟主机套餐'];
+        if (!$sid || !$id || (int)$host['product_id'] === $id ||
+            $host['status'] !== 'Active' || (int)$host['due_time'] <= time() ||
+            $host['billing_cycle'] !== 'recurring_prepayment' || !empty($host['change_billing_cycle_id']) ||
+            $product['pay_type'] !== 'recurring_prepayment' || $product['type'] !== 'server' ||
+            (int)$product['rel_id'] !== $sid || (int)$host['server_id'] !== $sid ||
+            ($server['module'] ?? '') !== 'kanglehost') return $blocked;
+        $cycle = array_search((int)$host['billing_cycle_time'], array_column(PurchaseConfig::CYCLES, 1), true);
+        if ($cycle === false) return $blocked;
+        $code = array_keys(PurchaseConfig::CYCLES)[$cycle];
+        $link = $this->hostLink((int)$host['id'], $server, false);
+        $old = ProvisioningTerms::purchaseSnapshot($link);
+        if (empty($link['remote_name']) || (int)($link['server_id'] ?? 0) !== $sid ||
+            empty($old['web_quota']) || !empty($old['product_type']) || !empty($old['open_type']) ||
+            !Db::name(self::PRODUCT_TABLE)->where('product_id',$id)->find()) return $blocked;
+        $cfg = $this->productConfig($id);
+        if ($cfg['product_type'] || $cfg['open_type'] || !$cfg['web_quota'] ||
+            $cfg['db_quota'] !== (int)($old['db_quota'] ?? -1) ||
+            $cfg['default_dir'] !== ($old['default_dir'] ?? 'wwwroot')) return $blocked;
+        // Self-service changes may adjust web space only. Keep other entitlements intact.
+        foreach (ProvisioningTerms::PROVISION_FIELDS + ProvisioningTerms::FEATURE_FIELDS as $field => $unused) {
+            if ($field !== 'web_quota' && (string)$cfg[$field] !== (string)$old[$field]) return $blocked;
+        }
+        foreach (['php_version','custom_control','web_ip'] as $field) {
+            if ((string)$cfg[$field] !== (string)($old[$field] ?? '')) return $blocked;
+        }
+        $options = ['cycle'=>$code];
+        $res = $this->quoteSale(['product'=>$product,'custom'=>$options], $cfg);
+        if ($res['status'] !== 200) return $res;
+        $options['kh_plan'] = $this->upgradeFingerprint($id, $cfg, $code, $res['data']['price']);
+        $res['data']['config_options'] = $options;
+        return $res;
+    }
+
+    public function productUpgradeTargetAvailable($params)
+    {
+        return $this->upgradeOffer($params);
+    }
+
+    public function productUpgradeConfig($params)
+    {
+        return $this->upgradeOffer($params);
+    }
+
+    public function productUpgradePrice($params)
+    {
+        return $this->upgradeOffer($params);
+    }
+
     public function changeProduct($params)
     {
+        // Native product orders append transition metadata, not purchase options.
+        if (isset($params['custom']['kh_plan'])) {
+            $params['kh_plan'] = $params['custom']['kh_plan'];
+            unset($params['custom']['kh_plan']);
+        }
+        unset($params['custom']['old_product_id'], $params['custom']['host_billing_cycle']);
         return $this->changePackage($params);
     }
 
     public function cartCalculatePrice($params)
+    {
+        return $this->quoteSale($params);
+    }
+
+    private function quoteSale($params, $cfg = null)
     {
         try { $this->requireSchema(); }
         catch (\RuntimeException $e) { return ['status'=>400,'msg'=>'商品暂不可购买，请联系管理员完成模块升级']; }
@@ -444,7 +551,7 @@ class Kanglehost
         if ($copyCheck['status']!==200) return $copyCheck;
         $custom=$params['custom'] ?? [];
         unset($custom['customfield'],$custom['self_defined_field'],$custom['settle_qty']);
-        $quote = PurchaseConfig::quote($this->productConfig((int)$product['id']), $product, $custom);
+        $quote = PurchaseConfig::quote($cfg ?? $this->productConfig((int)$product['id']), $product, $custom);
         if ($quote['status'] !== 200) return $quote;
         $data = $quote['data'];
         $summary = $this->productSummary($data['config']);
@@ -541,7 +648,16 @@ class Kanglehost
         $vars = $this->areaVars($params, true);
         $link = $vars['link'] ?? [];
         $status = !empty($vars['provision_pending']) ? '开通待核实'
-            : ($vars['has_realtime_info'] ? EasyPanelState::label((int)$vars['info']['status'])['name'] : ($link['status'] ?? '--'));
+            : ($vars['has_realtime_info'] ? EasyPanelState::label((int)$vars['info']['status'])['name'] : $this->hostStatusName((string)($link['status'] ?? '')));
+        // Never label cached runtime or product defaults as a fresh panel observation.
+        $live = !empty($vars['panel_live']) && empty($vars['provision_pending']);
+        $quotas = [];
+        if ($live) {
+            foreach (['web_quota','db_quota','domain'] as $field) {
+                $value = $vars['observed'][$field] ?? null;
+                if (ProvisioningTerms::isProtocolInteger($value)) $quotas[$field] = $value;
+            }
+        }
         // Only pass fields actually rendered. Never assign the server, panel response or credentials.
         $fields = ['username','remote_id','sync_status','last_sync_time'];
         $public = array_intersect_key($link, array_flip($fields));
@@ -551,7 +667,8 @@ class Kanglehost
             'host_id'=>(int)($params['host']['id'] ?? 0),
             'login_username'=>$vars['login_username'] ?? '',
             'link'=>$public,
-            'info'=>array_intersect_key($vars['info'], array_flip(['web_quota','db_quota','domain'])),
+            'info'=>$quotas,
+            'panel_live'=>$live,
             'admin_spec_groups'=>$this->adminSpecGroups($link['config_options'] ?? ''),
             'runtime_status_name'=>$status,
             'can_access'=>!empty($public['panel_url']) && empty($vars['provision_pending']) && ($link['status'] ?? '') === 'active'
@@ -1206,12 +1323,19 @@ class Kanglehost
         $link = $vars['link'] ?? [];
         $config = $vars['config'] ?? [];
         $info = $vars['info'] ?? [];
-        if (empty($link)) {
-            return '<div class="kanglehost-client-detail"><div class="kanglehost-client-empty">虚拟主机正在开通或尚未创建。</div></div>';
+        $status = $vars['host']['status'] ?? '';
+        $unpaid = $status === 'Unpaid';
+        $waiting = $unpaid || $status === 'Pending' || !empty($vars['provision_pending']);
+        $queued = $status === 'Pending' && (!$link || in_array($link['status'] ?? '', ['pending','creating'], true));
+        $notice = $unpaid ? '未付款' : ($queued ? '开通中' : '开通待核实');
+        if (!$link) {
+            $body = $waiting ? '<strong>'.$notice.'</strong>'.KanglehostUi::provisionNotice($notice)
+                : '暂未找到主机信息，请联系服务商核对原订单。';
+            return '<div class="kanglehost-client-detail"><div class="kanglehost-client-empty">'.$body.'</div></div>';
         }
 
-        $remoteStatus = !empty($vars['provision_pending'])
-            ? ['name'=>'开通待核实', 'class'=>'kh-status-warning']
+        $remoteStatus = $waiting
+            ? ['name'=>$notice, 'class'=>'kh-status-warning']
             : (!empty($vars['has_realtime_info'])
                 ? EasyPanelState::label((int)($info['status'] ?? -1))
                 : ['name'=>$this->hostStatusName((string)($link['status'] ?? '')), 'class'=>'']);
@@ -1241,7 +1365,7 @@ class Kanglehost
         $connectionRows = [
             ['解析 IP', $serverIp !== '' ? $serverIp : '--'],
         ];
-        if (empty($vars['provision_pending'])) {
+        if (!$waiting) {
             $connectionRows[] = ['已绑定域名', !empty($vars['endpoint_ready']) ? '查询中…' : '暂无法查询', 'bound'];
         }
         $connectionRows[] = ['管理端口', $serverPort !== '' ? $serverPort : '--'];
@@ -1305,18 +1429,24 @@ class Kanglehost
 .kanglehost-client-detail .kh-spec-list li:nth-last-child(-n+2){border-bottom:0}
 .kanglehost-client-detail .kh-spec-name{color:var(--kh-muted);font-size:12px}
 .kanglehost-client-detail .kh-spec-value{color:var(--kh-ink);font-size:13px;text-align:right;overflow-wrap:anywhere}
+.kanglehost-client-detail .kh-provision{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0 22px;padding:14px 16px;background:#f4f7fc;border-radius:8px}
+.kanglehost-client-detail .kh-provision p{flex:1 1 240px;margin:0;line-height:1.65}
+.kanglehost-client-detail .kh-provision button{padding:9px 16px;color:#fff;background:#2563dc;border:0;border-radius:6px;cursor:pointer}
 .kanglehost-client-empty{padding:28px;border:1px solid #edf0f5;border-radius:10px;background:#fff;color:#69788f}
 @media(max-width:1000px){.kanglehost-client-detail .kh-detail-grid{grid-template-columns:1fr;gap:28px}.kanglehost-client-detail .kh-connection-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:600px){.kanglehost-client-detail{padding:20px 16px}.kanglehost-client-detail .kh-detail-head{align-items:flex-start;gap:12px}.kanglehost-client-detail .kh-detail-title{font-size:21px}.kanglehost-client-detail .kh-overview{gap:8px;margin:20px 0 24px}.kanglehost-client-detail .kh-overview-item{padding:14px 10px}.kanglehost-client-detail .kh-overview-value{font-size:18px}.kanglehost-client-detail .kh-connection-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.kanglehost-client-detail .kh-spec-list{gap:0 14px}.kanglehost-client-detail .kh-spec-list li{align-items:flex-start;flex-direction:column;gap:4px}.kanglehost-client-detail .kh-spec-value{text-align:left}}
 </style>
 HTML;
         $html .= '<div class="kanglehost-client-detail" data-v10-capability-schema="1" data-v10-default-capability="core.summary"><header class="kh-detail-head"><div><p class="kh-detail-eyebrow">虚拟主机</p><h2 class="kh-detail-title">' . $this->e($productName) . '</h2><div class="kh-detail-host">' . $this->e($productMarker ?: $hostName) . '</div></div><span class="kh-status ' . $this->e($remoteStatus['class']) . '">' . $this->e($remoteStatus['name']) . '</span></header>';
-        if (isset($vars['endpoint_ready']) && !$vars['endpoint_ready']) {
+        if ($waiting) {
+            $html .= KanglehostUi::provisionNotice($notice);
+            $panelLoginToken = '';
+        } elseif (isset($vars['endpoint_ready']) && !$vars['endpoint_ready']) {
             $html .= '<p class="kh-connection-label" role="status">主机管理暂不可用，状态为上次同步结果。</p>';
         } else {
-            $html .= KanglehostUi::renderClient(['host_id'=>$hostId,'active'=>empty($vars['provision_pending']) && ($vars['host']['status'] ?? '')==='Active','panel_available'=>$panelLoginToken !== '']);
+            $html .= KanglehostUi::renderClient(['host_id'=>$hostId,'active'=>$status==='Active','panel_available'=>$panelLoginToken !== '']);
         }
-        $html .= KanglehostUi::billing($vars['host']);
+        if (!$waiting) $html .= KanglehostUi::billing($vars['host']);
         $html .= '<div class="kh-overview"><div class="kh-overview-item"><span class="kh-overview-label">网页空间</span><span class="kh-overview-value">' . $this->e($webQuota) . '</span></div><div class="kh-overview-item"><span class="kh-overview-label">数据库空间</span><span class="kh-overview-value">' . $this->e($dbQuota) . '</span></div><div class="kh-overview-item"><span class="kh-overview-label">月流量</span><span class="kh-overview-value">' . $this->e($traffic) . '</span></div></div>';
         $html .= '<div class="kh-detail-grid"><section class="kh-connection"><h3 class="kh-connection-title">服务连接</h3><ul class="kh-connection-grid">';
         foreach ($connectionRows as $row) {
@@ -1324,14 +1454,15 @@ HTML;
             $html .= '<li><span class="kh-connection-label">' . $this->e($row[0]) . '</span><span class="kh-connection-value"' . $attr . '>' . $this->e($row[1]) . '</span></li>';
         }
         $html .= '</ul>';
-        $html .= '<h3 class="kh-detail-section-title">账户信息</h3><div class="kh-account"><div class="kh-account-row"><span class="kh-account-label">产品标识</span><span class="kh-account-value">' . $this->e($productMarker) . '</span></div><div class="kh-account-row"><span class="kh-account-label">Kangle 主机名</span><span class="kh-account-value">' . $this->e($hostName) . '</span></div><div class="kh-account-row"><span class="kh-account-label">主机密码</span><span class="kh-account-value">••••••</span></div>';
-        $html .= '</div></section><section class="kh-detail-section"><h3 class="kh-detail-section-title">套餐资源</h3><ul class="kh-spec-list">';
+        if (!$waiting) $html .= '<h3 class="kh-detail-section-title">账户信息</h3><div class="kh-account"><div class="kh-account-row"><span class="kh-account-label">产品标识</span><span class="kh-account-value">' . $this->e($productMarker) . '</span></div><div class="kh-account-row"><span class="kh-account-label">Kangle 主机名</span><span class="kh-account-value">' . $this->e($hostName) . '</span></div><div class="kh-account-row"><span class="kh-account-label">主机密码</span><span class="kh-account-value">••••••</span></div>';
+        if (!$waiting) $html .= '</div>';
+        $html .= '</section><section class="kh-detail-section"><h3 class="kh-detail-section-title">套餐资源</h3><ul class="kh-spec-list">';
         foreach ($featureRows as $row) {
             $html .= '<li><span class="kh-spec-name">' . $this->e($row[0]) . '</span><span class="kh-spec-value">' . $this->e($row[1]) . '</span></li>';
         }
         $summary = [
             'available' => true,
-            'login' => array_values(array_filter([
+            'login' => $waiting ? [] : array_values(array_filter([
                 $this->summaryItem('username', '用户名', $hostName),
                 $panelLoginToken !== '' ? [
                     'key' => 'password',
@@ -1473,7 +1604,7 @@ JS
             'pending' => '开通中',
             'deleted' => '已删除',
         ];
-        return $names[strtolower($status)] ?? ($status ?: '未知');
+        return $names[strtolower($status)] ?? '状态待确认';
     }
 
     private function isProvisionPending($link, $cached)
@@ -1496,6 +1627,7 @@ JS
                 $config = $this->normalizeProductConfig($snapshot);
             }
         }
+        $panelLive = false;
         if ($isAdmin && !empty($link) && !empty($params['server'])) {
             $api = $this->api($params['server'], $config);
             $result = $api->info([
@@ -1509,6 +1641,7 @@ JS
                 $candidate = EasyPanelState::account($result['data'] ?? [], (string)($link['remote_name'] ?: $link['username']));
                 if ($candidate !== null) {
                     $info=$candidate;
+                    $panelLive=true;
                     $hasRealtimeInfo=true;
                 }
             }
@@ -1531,7 +1664,7 @@ JS
         $endpointReady = (new KanglehostApi($params['server'] ?? []))->provisioningEndpointId() !== '';
         if (!$isAdmin && !empty($link)) {
             unset($link['raw_response']);
-            $panelLoginToken = ($pending || !$endpointReady) ? '' : $this->issuePanelLoginToken([
+            $panelLoginToken = ($pending || !$endpointReady || ($params['host']['status'] ?? '') !== 'Active') ? '' : $this->issuePanelLoginToken([
                 'host' => $params['host'],
                 'server' => $params['server'] ?? [],
                 'login_username' => !empty($link['remote_name']) ? $link['remote_name'] : ($link['username'] ?? ''),
@@ -1546,6 +1679,7 @@ JS
             'info' => $info,
             'has_realtime_info' => $hasRealtimeInfo,
             'observed' => $observed,
+            'panel_live' => $panelLive,
             'provision_pending' => $pending,
             'link' => $link ?: [],
             'login_username' => !empty($link['remote_name']) ? $link['remote_name'] : ($link['username'] ?? ''),

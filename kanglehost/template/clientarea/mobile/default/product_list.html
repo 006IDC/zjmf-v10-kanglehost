@@ -19,7 +19,17 @@
       {foreach $hosts as $host}
       <a class="kanglehost-mobile-list__host" href="/productdetail.htm?id={$host.id}">
         <div class="kanglehost-mobile-list__name">{$host.name|default=''}</div>
-        <div class="kanglehost-mobile-list__meta">{$host.product_name|default=''} · {$host.status|default=''}</div>
+        <div class="kanglehost-mobile-list__meta">{$host.product_name|default=''} ·
+          {if ($host['status'] ?? '') === 'Unpaid' || ($host['status'] ?? '') === '未付款'}未付款
+          {elseif ($host['status'] ?? '') === 'Pending' || ($host['status'] ?? '') === '开通中'}开通中
+          {elseif ($host['status'] ?? '') === 'Active' || ($host['status'] ?? '') === '正常'}正常
+          {elseif ($host['status'] ?? '') === 'Suspended' || ($host['status'] ?? '') === '已暂停'}已暂停
+          {elseif ($host['status'] ?? '') === 'Deleted' || ($host['status'] ?? '') === '已删除'}已删除
+          {elseif ($host['status'] ?? '') === 'Failed' || ($host['status'] ?? '') === '开通失败'}开通失败
+          {elseif ($host['status'] ?? '') === 'Grace' || ($host['status'] ?? '') === '宽限'}宽限
+          {elseif ($host['status'] ?? '') === 'Keep' || ($host['status'] ?? '') === '保留'}保留
+          {else/}状态待确认{/if}
+        </div>
         <div class="kanglehost-mobile-list__meta">IP：{if !empty($host.dedicate_ip)}{$host.dedicate_ip}{else/}{$host.ip|default='—'}{/if}</div>
       </a>
       {/foreach}

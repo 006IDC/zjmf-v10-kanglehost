@@ -31,8 +31,20 @@ var cycle=r.querySelector('[data-cycle]'),price=r.querySelector('[data-price]'),
 function options(){var result={cycle:cycle.value,kanglehost:{}};r.querySelectorAll('[data-field]').forEach(function(input){result.kanglehost[input.dataset.field]=input.value});return result}
 function disabled(value){buttons.forEach(function(b){b.disabled=value})}
 function failure(e){return e&&e.data&&e.data.msg||e&&e.response&&e.response.data&&e.response.data.msg||e&&e.message||'请求失败，请重试'}
-function quote(){var rev=++revision,config=options();valid='';disabled(true);price.textContent='正在计算价格…';error.textContent='';if(!cycle.value){price.textContent='暂未开放购买';return}for(var input of r.querySelectorAll('[data-field]'))if(!input.checkValidity()){price.textContent='请检查所选配置';return}
-Axios.post('/product/'+r.dataset.productId+'/config_option',{config_options:config,qty:1,customfield:{},self_defined_field:{}}).then(function(res){if(rev!==revision)return;var body=res.data;if(!body||body.status!==200||!body.data||!Number.isFinite(Number(body.data.price)))throw Error(body&&body.msg||'报价失败');var data=body.data;var common={};try{common=JSON.parse(localStorage.getItem('common_set_before')||'{}')}catch(e){}price.textContent=(common.currency_prefix||'')+Number(data.price_total===undefined?data.price:data.price_total).toFixed(2)+' / '+data.billing_cycle;summary.textContent=data.description||'';summary.style.whiteSpace='pre-line';valid=JSON.stringify(config);disabled(false)}).catch(function(e){if(rev!==revision)return;valid='';disabled(true);price.textContent='暂时无法报价';error.textContent=failure(e)})}
+function validPrice(v){
+ return (typeof v==='number'||typeof v==='string')&&/^[0-9]+(?:\.[0-9]{1,2})?$/.test(String(v))&&Number.isSafeInteger(Math.round(Number(v)*100))
+}
+function quote(){var rev=++revision,config=options();valid='';disabled(true);summary.textContent='';price.textContent='正在计算价格…';error.textContent='';if(!cycle.value){price.textContent='暂未开放购买';return}for(var input of r.querySelectorAll('[data-field]'))if(!input.checkValidity()){price.textContent='请检查所选配置';return}
+Axios.post('/product/'+r.dataset.productId+'/config_option',{config_options:config,qty:1,customfield:{},self_defined_field:{}}).then(function(res){
+ if(rev!==revision)return;
+ var body=res.data;
+ if(!body||body.status!==200||!body.data)throw Error(body&&body.msg||'报价失败');
+ var data=body.data,total=data.price_total===undefined?data.price:data.price_total;
+ if(!validPrice(data.price)||!validPrice(total))throw Error('报价数据不完整，请重新选择配置');
+ var common={};try{common=JSON.parse(localStorage.getItem('common_set_before')||'{}')}catch(e){}
+ price.textContent=(common.currency_prefix||'')+Number(total).toFixed(2)+' / '+data.billing_cycle;
+ summary.textContent=data.description||'';summary.style.whiteSpace='pre-line';valid=JSON.stringify(config);disabled(false)
+}).catch(function(e){if(rev!==revision)return;valid='';disabled(true);price.textContent='暂时无法报价';error.textContent=failure(e)})}
 function order(immediate){if(busy||valid!==JSON.stringify(options()))return;var data={product_id:Number(r.dataset.productId),config_options:options(),qty:1,customfield:{},self_defined_field:{}};if(immediate){if(window.parent!==window&&new URLSearchParams(location.search).get('sixcart_embed')==='1'){window.parent.postMessage({type:'iframeBuy',params:data},location.origin);return}try{var saved=JSON.stringify(data);sessionStorage.setItem('product_information',saved);if(sessionStorage.getItem('product_information')!==saved)throw Error('checkout storage unavailable')}catch(e){error.textContent='浏览器未能保存购买记录，请允许本站存储后重试';return}location.href='/cart/settlement.htm?id='+data.product_id;return}busy=true;disabled(true);Axios.post('/cart',data).then(function(res){if(!res.data||res.data.status!==200)throw Error(res.data&&res.data.msg||'加入购物车失败');error.textContent='已加入购物车';return Axios.get('/cart').then(function(x){var n=(x.data&&x.data.data&&x.data.data.list||[]).length;localStorage.setItem('cartNum','cartNum-'+n)})}).catch(function(e){error.textContent=failure(e)}).finally(function(){busy=false;disabled(valid!==JSON.stringify(options()))})}
 r.addEventListener('input',quote);r.querySelector('[data-add]').onclick=function(){order(false)};r.querySelector('[data-buy]').onclick=function(){order(true)};quote();
 })();</script>
